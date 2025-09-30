@@ -36,20 +36,25 @@
 
 ### 2. 기본 사용법
 ```javascript
-// 키보드 인스턴스 생성
-const kb = new KeyBoard('#keyboard-container');
+// 키보드 인스턴스 생성 (디버그 로그 활성화 예시)
+const kb = new KeyBoard('#keyboard-container', { debug: true });
 
 // 키에 색상 적용
-kb.mark('a', '#ff6b6b');        // 'a' 키를 빨간색으로
-kb.mark('enter', '#4ecdc4');    // Enter 키를 청록색으로
+kb.mark('a', { backgroundColor: '#ff6b6b' });        // 'a' 키를 빨간색으로
+kb.mark('enter', { backgroundColor: '#4ecdc4' });    // Enter 키를 청록색으로
 
-// 키 누름 효과 (300ms 동안)
-kb.press('space', 300);
+// 키 누름 효과 (누르고 떼기)
+kb.click('space', { pressDelay: 300 });
+
+// 키를 프로그램matically 눌러 유지
+kb.press('shift', { triggerEvent: true });
+kb.unpress('shift', { triggerEvent: true });
 
 // 키 시퀀스 실행
 kb.flow(['h','e','l','l','o'], {
     delay: 200,      // 키 사이 간격 (ms)
-    pressDelay: 150  // 각 키 누름 지속시간 (ms)
+    pressDelay: 150, // 각 키 누름 지속시간 (ms)
+    triggerEvent: true
 });
 ```
 
@@ -111,76 +116,194 @@ kb.flow(['h','e','l','l','o'], {
 
 ## 📋 API 레퍼런스
 
-### `new KeyBoard(selector)`
+### `new KeyBoard(selector, options)`
 새로운 키보드 인스턴스를 생성합니다.
 
 **매개변수:**
 - `selector` (string): 키보드를 렌더링할 DOM 요소의 CSS 선택자
+- `options` (object, 선택사항): 렌더링 옵션
+  - `hiddenEscape` (boolean): ESC 키 숨김
+  - `hiddenFunction` (boolean): F1~F12 키 숨김
+  - `hiddenArrow` (boolean): 방향키 숨김
+  - `debug` (boolean): `adjustKeyboardSize()` 디버그 로그 출력
+  - `injectStyles` (boolean): 기본 스타일을 자동으로 주입할지 여부 (기본값: `true`)
+  - `styleId` (string): 주입되는 `<style>` 요소의 ID (기본값: `keyboard-js-styles`)
 
 **예제:**
 ```javascript
 const kb = new KeyBoard('#my-div');
-const kb2 = new KeyBoard('.keyboard-area');
+const kb2 = new KeyBoard('.keyboard-area', { hiddenFunction: true });
 ```
 
-### `mark(key, color)`
-지정된 키에 색상을 적용합니다.
+### `mark(keys, options)`
+지정된 키에 색상과 스타일을 적용합니다.
 
 **매개변수:**
-- `key` (string): 키 이름 (예: 'a', 'enter', 'f1', 'space')
-- `color` (string, 선택사항): 16진수 색상값 (기본값: '#ff6b6b')
+- `keys` (string | string[]): 키 이름 또는 배열
+- `options` (object, 선택사항): 스타일 옵션
+  - `backgroundColor` (string): 배경색 (기본값: `#ff6b6b`)
+  - `color` (string): 텍스트 색상 (미지정 시 자동 대비색)
+  - `borderColor` (string): 테두리 색상
+  - `shadowColor` (string): 그림자 색상
 
 **예제:**
 ```javascript
-kb.mark('a');                    // 기본 빨간색
-kb.mark('space', '#00ff00');     // 초록색
-kb.mark('ctrl', 'rgb(255,0,0)'); // RGB 색상
+kb.mark('a');
+kb.mark('space', {
+    backgroundColor: '#ff6b6b',
+    borderColor: '#ff5252',
+    shadowColor: '#f44336'
+});
+kb.mark(['ctrl', 'c'], { backgroundColor: '#ffd54f' });
 ```
 
-### `press(key, delay)`
-키를 누른 듯한 시각적 효과를 제공합니다.
+### `click(keys, options)`
+키를 눌렀다가 떼는 효과를 제공합니다.
 
 **매개변수:**
-- `key` (string): 키 이름
-- `delay` (number, 선택사항): 효과 지속시간 (ms, 기본값: 200)
+- `keys` (string | string[]): 키 이름 또는 배열
+- `options` (object, 선택사항)
+  - `pressDelay` (number): 눌림 유지 시간(ms, 기본값: 200)
+  - `triggerEvent` (boolean): 커스텀 이벤트 발생 여부 (기본값: `true`)
 
 **예제:**
 ```javascript
-kb.press('enter');          // 200ms 누름 효과
-kb.press('space', 500);     // 500ms 누름 효과
+kb.click('enter');
+kb.click('space', { pressDelay: 500, triggerEvent: false });
+```
+
+### `press(keys, options)`
+키를 프로그램적으로 눌러 유지합니다.
+
+**매개변수:**
+- `keys` (string | string[]): 키 이름 또는 배열
+- `options` (object, 선택사항)
+  - `triggerEvent` (boolean): 커스텀 이벤트 발생 여부 (기본값: `false`)
+
+**예제:**
+```javascript
+kb.press('shift');
+kb.press(['ctrl', 'alt'], { triggerEvent: true });
+```
+
+### `unpress(keys, options)`
+`press()`로 누른 키를 해제합니다.
+
+**매개변수:**
+- `keys` (string | string[]): 키 이름 또는 배열
+- `options` (object, 선택사항)
+  - `triggerEvent` (boolean): 커스텀 이벤트 발생 여부 (기본값: `false`)
+
+**예제:**
+```javascript
+kb.unpress('shift');
+kb.unpress(['ctrl', 'alt'], { triggerEvent: true });
 ```
 
 ### `flow(keys, options)`
-키 배열을 순서대로 누르는 애니메이션을 실행합니다.
+키 배열을 순서대로 눌렀다가 떼는 애니메이션을 실행합니다.
 
 **매개변수:**
-- `keys` (array): 키 이름 배열
-- `options` (object, 선택사항): 옵션 객체
-  - `delay` (number): 키 사이 간격 (ms, 기본값: 300)
-  - `pressDelay` (number): 각 키 누름 지속시간 (ms, 기본값: 200)
+- `keys` (string[]): 키 이름 배열
+- `options` (object, 선택사항)
+  - `delay` (number): 키 사이 간격(ms, 기본값: 300)
+  - `pressDelay` (number): 각 키가 눌린 시간(ms, 기본값: 200)
+  - `triggerEvent` (boolean): 커스텀 이벤트 발생 여부 (기본값: `false`)
 
 **예제:**
 ```javascript
-// 기본 옵션으로 실행
-kb.flow(['h','e','l','l','o']);
-
-// 사용자 정의 옵션
-kb.flow(['q','w','e','r','t','y'], {
+await kb.flow(['h','e','l','l','o']);
+await kb.flow(['q','w','e','r','t','y'], {
     delay: 150,
-    pressDelay: 100
+    pressDelay: 120,
+    triggerEvent: true
 });
 ```
 
-### `clearMarks()`
-모든 키의 색상을 초기화합니다.
+### `tooltip(keys, options, html)`
+툴팁을 설정합니다.
+
+**매개변수:**
+- `keys` (string | string[]): 키 이름 또는 배열
+- `options` (object, 선택사항)
+  - `position` (string): `'relative'` 또는 `'center'`
+  - `on` (string): `'hover'`, `'click'`, `'press'`
+- `html` (string): 툴팁에 표시할 HTML 문자열
+
+**예제:**
+```javascript
+kb.tooltip('a', { on: 'hover' }, 'A 키 설명');
+kb.tooltip(['w','a','s','d'], { on: 'click' }, 'WASD 이동키');
+```
+
+### `onpress(keyOrCallback, callback)`
+키가 눌렸을 때 실행될 콜백을 등록합니다.
+
+**호출 형태:**
+- `onpress(callback)` : 모든 키에 대해 콜백 등록
+- `onpress('a', callback)` : 특정 키에 콜백 등록
+- `onpress(['ctrl','c'], callback)` : 여러 키에 콜백 등록
+
+**예제:**
+```javascript
+kb.onpress((key) => console.log('PRESS', key));
+kb.onpress('enter', () => console.log('엔터 키 눌림'));
+```
+
+### `onunpress(keyOrCallback, callback)`
+키가 떼어졌을 때 실행될 콜백을 등록합니다.
+
+**호출 형태:** `onpress()`와 동일
+
+**예제:**
+```javascript
+kb.onunpress((key) => console.log('UNPRESS', key));
+kb.onunpress(['ctrl','c'], () => console.log('Ctrl+C 해제'));
+```
+
+### `clearAllEventListeners()`
+등록된 모든 커스텀 이벤트 리스너를 제거합니다.
+
+```javascript
+kb.clearAllEventListeners();
+```
+
+### `clearMarks(keys)`
+마킹을 제거합니다.
+
+**매개변수:**
+- `keys` (string | string[], 선택사항): 지정하지 않으면 전체 제거
 
 **예제:**
 ```javascript
 kb.clearMarks();
+kb.clearMarks('a');
+kb.clearMarks(['w','a','s','d']);
+```
+
+### `hide(keys)` / `show(keys)`
+특정 키를 숨기거나 다시 표시합니다.
+
+**매개변수:**
+- `keys` (string | string[]): 키 이름 또는 배열
+
+**예제:**
+```javascript
+kb.hide('f1');
+kb.show(['f1', 'f2', 'f3']);
+```
+
+### `reset(keys)`
+색상, 숨김, 눌림, 툴팁 상태를 초기화합니다.
+
+**예제:**
+```javascript
+kb.reset();        // 전체 초기화
+kb.reset('space'); // 특정 키만 초기화
 ```
 
 ### `destroy()`
-키보드를 DOM에서 제거합니다.
+키보드를 DOM에서 제거하고 내부 리소스를 정리합니다.
 
 **예제:**
 ```javascript

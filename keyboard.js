@@ -11,10 +11,22 @@ class KeyBoard {
         }
         
         // 옵션 설정
+        const {
+            hiddenEscape = false,
+            hiddenFunction = options.hiddenFuntion ?? false,
+            hiddenArrow = false,
+            debug = false,
+            styleId = 'keyboard-js-styles',
+            injectStyles = true
+        } = options;
+
         this.options = {
-            hiddenEscape: options.hiddenEscape || false,
-            hiddenFuntion: options.hiddenFuntion || false,
-            hiddenArrow: options.hiddenArrow || false
+            hiddenEscape,
+            hiddenFunction,
+            hiddenArrow,
+            debug,
+            styleId,
+            injectStyles
         };
         
         this.keyboardElement = null;
@@ -181,12 +193,12 @@ class KeyBoard {
         mainSection.className = 'keyboard-main';
         
         // 옵션에 따라 행 필터링
-        const startRow = this.options.hiddenEscape && this.options.hiddenFuntion ? 1 : 0;
+        const startRow = this.options.hiddenEscape && this.options.hiddenFunction ? 1 : 0;
         const endRow = 6;
         
         for (let i = startRow; i < endRow; i++) {
             // ESC 키만 숨기는 경우 (펑션키는 보임)
-            if (i === 0 && this.options.hiddenEscape && !this.options.hiddenFuntion) {
+            if (i === 0 && this.options.hiddenEscape && !this.options.hiddenFunction) {
                 const filteredRow = layout[i].filter(key => key.code !== 'Escape');
                 if (filteredRow.length > 0) {
                     const row = this.createRow(filteredRow, i);
@@ -194,7 +206,7 @@ class KeyBoard {
                 }
             }
             // 전체 첫 번째 행 숨기기 (ESC + 펑션키)
-            else if (i === 0 && this.options.hiddenEscape && this.options.hiddenFuntion) {
+            else if (i === 0 && this.options.hiddenEscape && this.options.hiddenFunction) {
                 continue;
             }
             // 일반적인 경우
@@ -380,9 +392,15 @@ class KeyBoard {
     
     // 스타일 설정
     setupStyles() {
-        if (!document.getElementById('keyboard-js-styles')) {
+        if (!this.options.injectStyles) {
+            return;
+        }
+
+        const styleId = this.options.styleId || 'keyboard-js-styles';
+
+        if (!document.getElementById(styleId)) {
             const style = document.createElement('style');
-            style.id = 'keyboard-js-styles';
+            style.id = styleId;
             style.textContent = this.getCSS();
             document.head.appendChild(style);
         }
@@ -495,16 +513,18 @@ class KeyBoard {
         });
         
         // 디버그 정보 (개발용)
-        console.log(`KeyBoard Size Debug:`, {
-            containerWidth,
-            containerHeight,
-            containerRatio: containerRatio.toFixed(2),
-            keyboardRatio: keyboardRatio.toFixed(2),
-            keySizeByWidth: Math.round(keySizeByWidth),
-            keySizeByHeight: Math.round(keySizeByHeight),
-            finalKeySize: Math.round(finalKeySize),
-            finalScale: finalScale.toFixed(2)
-        });
+        if (this.options.debug) {
+            console.log(`KeyBoard Size Debug:`, {
+                containerWidth,
+                containerHeight,
+                containerRatio: containerRatio.toFixed(2),
+                keyboardRatio: keyboardRatio.toFixed(2),
+                keySizeByWidth: Math.round(keySizeByWidth),
+                keySizeByHeight: Math.round(keySizeByHeight),
+                finalKeySize: Math.round(finalKeySize),
+                finalScale: finalScale.toFixed(2)
+            });
+        }
     }
     
     // CSS 스타일 반환
@@ -1223,46 +1243,6 @@ class KeyBoard {
             keyState.tooltip.content = null;
             keyState.tooltip.isActive = false;
         }
-    }
-    
-    // 키 숨기기 (레이아웃 보존하면서 숨김)
-    hide(keys) {
-        // 단일 키 또는 배열 처리
-        const keyArray = Array.isArray(keys) ? keys : [keys];
-        
-        keyArray.forEach(key => {
-            const keyElement = this.getKeyElement(key);
-            const keyName = key.toLowerCase();
-            const keyState = this.keyStates.get(keyName);
-            
-            if (keyElement && keyState) {
-                // visibility: hidden을 사용하여 자리는 유지하면서 숨김
-                keyElement.style.visibility = 'hidden';
-                keyElement.style.opacity = '0';
-                keyElement.style.pointerEvents = 'none'; // 클릭 이벤트도 비활성화
-                keyState.visible = false;
-            }
-        });
-    }
-    
-    // 숨긴 키 보이기
-    show(keys) {
-        // 단일 키 또는 배열 처리
-        const keyArray = Array.isArray(keys) ? keys : [keys];
-        
-        keyArray.forEach(key => {
-            const keyElement = this.getKeyElement(key);
-            const keyName = key.toLowerCase();
-            const keyState = this.keyStates.get(keyName);
-            
-            if (keyElement && keyState) {
-                // visibility 및 opacity 복구
-                keyElement.style.visibility = 'visible';
-                keyElement.style.opacity = '1';
-                keyElement.style.pointerEvents = 'auto'; // 클릭 이벤트 다시 활성화
-                keyState.visible = true;
-            }
-        });
     }
     
     // 툴팁 설정 메서드
