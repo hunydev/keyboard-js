@@ -106,6 +106,9 @@
                             <button type="button" class="btn btn--secondary btn--sm" id="togglePhysicalBtn" aria-pressed="true">
                                 실제 키보드 연동: 켜짐
                             </button>
+                            <button type="button" class="btn btn--secondary btn--sm" id="toggleTypingSimBtn" aria-pressed="false">
+                                타이핑 시뮬레이터
+                            </button>
                             <button type="button" class="btn btn--ghost btn--sm" id="stageResetBtn">
                                 전체 초기화
                             </button>
@@ -119,6 +122,25 @@
 
                     <!-- Live Keyboard Canvas -->
                     <div class="stage-canvas" id="stageCanvas" data-stage-bg="light">
+                        <div class="typing-tray" id="typingTray" hidden>
+                            <div class="typing-tray__head">
+                                <div class="typing-tray__meta">
+                                    <span class="typing-tray__label">타이핑 시뮬레이터</span>
+                                    <span class="typing-tray__stats" id="typingStats">대기 중</span>
+                                </div>
+                                <div class="typing-tray__actions">
+                                    <select id="typingSpeedSelect" class="typing-select" aria-label="타이핑 속도">
+                                        <option value="slow">느리게</option>
+                                        <option value="normal" selected>보통</option>
+                                        <option value="fast">빠르게</option>
+                                    </select>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="typingPauseBtn">일시정지</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="typingNextBtn">다음 문장</button>
+                                </div>
+                            </div>
+                            <div class="typing-line typing-line--target" id="typingTargetLine" aria-label="타자연습 목표 문장"></div>
+                            <div class="typing-line typing-line--output" aria-label="실시간 입력 라인"><span id="typingOutputText"></span><span class="typing-caret" id="typingCaret" aria-hidden="true"></span></div>
+                        </div>
                         <div id="keyboard-area"></div>
                     </div>
 
@@ -697,6 +719,7 @@
     </footer>
 
     <script src="keyboard.js"></script>
+    <script src="demo/typing-simulator.js"></script>
     <script src="demo/app.js"></script>
 </body>
 </html>

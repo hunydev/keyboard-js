@@ -421,8 +421,10 @@ main {
     padding: 28px 20px;
     min-height: 290px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 20px;
     background:
         radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px) 0 0 / 16px 16px,
         #fafaf8;
@@ -434,6 +436,181 @@ main {
     background:
         radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
         #111112;
+}
+
+/* Typing Practice Simulator Tray */
+.typing-tray {
+    width: 100%;
+    max-width: 980px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-md);
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+}
+
+.typing-tray[hidden] {
+    display: none;
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-tray {
+    background: var(--dark-surface);
+    color: var(--ink-dark);
+    border-color: var(--line-dark);
+}
+
+.typing-tray__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    flex-wrap: wrap;
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-tray__head {
+    background: #141416;
+    border-bottom-color: var(--line-dark);
+}
+
+.typing-tray__meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.typing-tray__label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-tray__label {
+    color: #ffffff;
+}
+
+.typing-tray__stats {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-tray__stats {
+    color: var(--muted-dark);
+}
+
+.typing-tray__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.typing-select {
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-select,
+.stage-canvas[data-stage-bg="dark"] .typing-tray__actions .btn--ghost {
+    background: #222226;
+    color: var(--ink-dark);
+    border-color: var(--line-dark);
+}
+
+.typing-line {
+    padding: 13px 18px;
+    font-size: 17px;
+    line-height: 1.55;
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+}
+
+.typing-line--target {
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    min-height: 52px;
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-line--target {
+    border-bottom-color: var(--line-dark);
+    color: #7c7c82;
+}
+
+.typing-char--done {
+    color: var(--ink);
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-char--done {
+    color: #f4f4f2;
+}
+
+.typing-char--err {
+    color: var(--danger);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.typing-char--cur {
+    color: var(--action);
+    border-bottom: 2px solid var(--action);
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-char--cur {
+    color: #7ea2ff;
+    border-bottom-color: #7ea2ff;
+}
+
+.typing-line--output {
+    font-family: var(--font-sans);
+    background: #fafaf8;
+    color: var(--ink);
+    min-height: 52px;
+}
+
+#typingOutputText {
+    white-space: pre-wrap;
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-line--output {
+    background: #131315;
+    color: #ffffff;
+}
+
+.typing-line--output.is-typo {
+    background: #fdf2f2;
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-line--output.is-typo {
+    background: #261617;
+}
+
+.typing-caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-left: 1px;
+    vertical-align: -0.15em;
+    background: var(--action);
+    animation: caretStep 1s steps(1, end) infinite;
+}
+
+.stage-canvas[data-stage-bg="dark"] .typing-caret {
+    background: #7ea2ff;
+}
+
+@keyframes caretStep {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
 }
 
 #keyboard-area {

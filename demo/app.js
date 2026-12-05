@@ -4,6 +4,7 @@
     const state = {
         kb: null,
         labKb: null,
+        typingSim: null,
         matrixInstances: [],
         loggingEnabled: true,
         logCount: 0,
@@ -172,6 +173,10 @@
 
         setCodePreview(`kb.setLayout('${layoutId}');`);
         setStatus(`키보드 배열을 ${LAYOUT_LABELS[layoutId] || layoutId}(으)로 전환했습니다.`);
+
+        if (state.typingSim && state.typingSim.isActive()) {
+            state.typingSim.onLayoutChange();
+        }
     }
 
     // Initialize main simulator keyboard
@@ -224,9 +229,39 @@
             }
         });
 
+        // Typing practice simulator toggle (human rhythm + typos + backspace)
+        const typingBtn = $('toggleTypingSimBtn');
+        if (typingBtn && window.KeyBoardTypingSimulator) {
+            state.typingSim = new window.KeyBoardTypingSimulator.TypingSimulator({
+                kb: state.kb,
+                trayEl: $('typingTray'),
+                targetEl: $('typingTargetLine'),
+                outputEl: $('typingOutputText'),
+                statsEl: $('typingStats'),
+                speedSelect: $('typingSpeedSelect'),
+                pauseBtn: $('typingPauseBtn'),
+                nextBtn: $('typingNextBtn'),
+                onCode: setCodePreview,
+                onStatus: setStatus
+            });
+
+            typingBtn.addEventListener('click', () => {
+                const isRunning = state.typingSim.toggle();
+                typingBtn.setAttribute('aria-pressed', String(isRunning));
+                typingBtn.textContent = isRunning ? '타이핑 시뮬레이터: 실행 중' : '타이핑 시뮬레이터';
+            });
+        }
+
         // Global reset
         $('stageResetBtn').addEventListener('click', () => {
             clearWaveTimers();
+            if (state.typingSim && state.typingSim.isActive()) {
+                state.typingSim.stop();
+                if (typingBtn) {
+                    typingBtn.setAttribute('aria-pressed', 'false');
+                    typingBtn.textContent = '타이핑 시뮬레이터';
+                }
+            }
             state.kb.reset();
             state.lockedKeys.clear();
             renderLockedChips();
