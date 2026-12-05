@@ -1838,6 +1838,7 @@
                     white-space: nowrap;
                     overflow: hidden;
                     touch-action: manipulation;
+                    -webkit-tap-highlight-color: transparent;
                 }
 
                 /* Dual-legend (KR / JP / ZH + EN) keycap typography */

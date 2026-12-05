@@ -1,0 +1,67 @@
+# KeyBoard.js
+
+> Zero-dependency JavaScript virtual keyboard library for browser DOM rendering, programmatic key control, and CJK + English layouts.
+
+## Links
+- Korean Demo & Docs: https://hunydev.github.io/keyboard-js/
+- English Demo & Docs: https://hunydev.github.io/keyboard-js/en/
+- Repository: https://github.com/hunydev/keyboard-js
+- Source File: https://raw.githubusercontent.com/hunydev/keyboard-js/main/keyboard.js
+- License: MIT
+
+## Overview
+KeyBoard.js renders an interactive virtual keyboard inside any DOM element using a single standalone file (`keyboard.js`) with zero external dependencies. It supports `window.KeyBoard` for browser `<script>` usage and CommonJS `module.exports`.
+
+Key characteristics:
+- Default layout is Korean Standard KS X 5002 (`layout: 'ko'`) displaying English and Hangul 2-beolsik dual legends plus dedicated `한자` (`Lang2`), `한/영` (`Lang1`), and `\/₩` keys.
+- Built-in layouts: `ko` (Korean KR/EN), `en` (US ANSI), `ja` (Japanese JIS Kana + `半/全`, `無変換`, `変換`, `かな`), `zh` (Chinese Daqian Zhuyin/Bopomofo), `zh-cn` (Simplified Chinese Pinyin).
+- Sub-pixel row alignment across all 6 rows using `width = u * keySize + (u - 1) * keyGap` and `ResizeObserver` container auto-scaling down to 320px viewports.
+- Physical DOM key code state separation (`ControlLeft` vs `ControlRight`, `ShiftLeft` vs `ShiftRight`, `AltLeft` vs `AltRight`).
+- Localized key addressing: methods accept English labels (`'w'`, `'space'`), physical codes (`'ControlLeft'`, `'ArrowUp'`), or localized sub-legends (`'ㅂ'`, `'한/영'`, `'あ'`, `'変換'`, `'ㄅ'`).
+
+## Quick Start
+```html
+<div id="keyboard"></div>
+<script src="keyboard.js"></script>
+<script>
+  const kb = new KeyBoard('#keyboard', {
+    layout: 'ko', // 'ko' | 'en' | 'ja' | 'zh' | 'zh-cn'
+    theme: 'light', // 'light' | 'dark' | 'mono'
+    arrowPosition: 'right', // 'right' | 'bottom'
+    syncPhysicalKeyboard: true
+  });
+
+  kb.mark(['ㅂ', 'ㅈ', 'ㄷ', 'ㄱ'], '#1a4be0');
+  const unsubscribe = kb.onpress((key, element, detail) => {
+    console.log(detail.code, detail.sub, detail.source);
+  });
+</script>
+```
+
+## Constructor Options
+- `layout`: `'ko' | 'en' | 'ja' | 'zh' | 'zh-cn'` (default `'ko'`)
+- `theme`: `'light' | 'dark' | 'mono'` (default `'light'`)
+- `arrowPosition`: `'right' | 'bottom'` (default `'right'`)
+- `hiddenEscape`: `boolean` (default `false`)
+- `hiddenFunction`: `boolean` (default `false`)
+- `hiddenArrow`: `boolean` (default `false`)
+- `syncPhysicalKeyboard`: `boolean` (default `false`)
+- `captureInputs`: `boolean` (default `false`)
+- `injectStyles`: `boolean` (default `true`)
+- `styleId`: `string` (default `'keyboard-js-styles'`)
+- `debug`: `boolean` (default `false`)
+
+## Public API
+- `mark(keys, colorOrOptions)` — Apply background color, automatic WCAG contrast text color, optional `borderColor` and `shadowColor`.
+- `clearMarks(keys?)` — Clear marks from specific keys or all keys.
+- `click(keys, { pressDelay, triggerEvent })` — Momentary key actuation.
+- `press(keys, { triggerEvent })` / `unpress(keys, { triggerEvent })` — Programmatic hold lock and release.
+- `flow(keysOrString, { delay, pressDelay, triggerEvent, onStep })` / `stopFlow()` — Async sequential actuation and cancellation.
+- `hide(keys)` / `show(keys)` — Hide/show keys via `visibility` while preserving layout geometry.
+- `tooltip(keys, { on: 'hover'|'click'|'press', position: 'relative'|'center' }, html)` / `clearTooltips(keys?)`
+- `onpress(keyOrCb, cb?)` / `onunpress(keyOrCb, cb?)` — Subscribe to global (`*`), key, sub-legend, or physical code events; returns an unsubscribe function.
+- `setLayout(layout)` / `setTheme(theme)` / `updateOptions(partialOptions)`
+- `enablePhysicalKeyboard()` / `disablePhysicalKeyboard()`
+- `getKeyElement(key)` / `getKeyElements(keys)` / `getKeyState(key)` / `getLayoutMetrics()`
+- `reset(keys?)` / `destroy()`
+- Static: `KeyBoard.getSupportedLayouts()`

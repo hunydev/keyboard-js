@@ -2,7 +2,9 @@
 
 의존성 없이 브라우저 DOM에 표준 ANSI 가상 키보드를 렌더링하고 제어하는 JavaScript 라이브러리입니다.
 
-- 라이브 데모 (GitHub Pages): https://hunydev.github.io/keyboard-js/
+- 한국어 데모 (GitHub Pages): https://hunydev.github.io/keyboard-js/
+- English Demo (GitHub Pages): https://hunydev.github.io/keyboard-js/en/
+- GEO / LLM 요약 문서: https://hunydev.github.io/keyboard-js/llms.txt
 - 단일 파일: `keyboard.js` (Zero-dependency, `window.KeyBoard` 및 CommonJS 지원)
 
 ## 주요 기능
@@ -103,14 +105,20 @@ CSS 선택자 문자열 또는 `HTMLElement`를 직접 전달할 수 있습니�
 
 ```text
 keyboard-js/
-├── index.html                   # GitHub Pages 인터랙티브 데모 시뮬레이터
+├── index.html                   # 한국어 GitHub Pages 시뮬레이터 (SEO/GEO 최적화)
+├── en/index.html                # 영어 GitHub Pages 시뮬레이터 (hreflang 연동)
 ├── keyboard.js                  # 메인 라이브러리 (Zero-dependency)
+├── share.png                    # Open Graph / Twitter 미리보기 이미지 (1200×630)
 ├── favicon.svg                  # 파비콘
+├── robots.txt                   # 검색·AI 크롤러 허용 규칙
+├── sitemap.xml                  # 한/영 hreflang 사이트맵
+├── llms.txt                     # GEO용 라이브러리 요약 문서
 ├── .nojekyll                    # GitHub Pages 정적 서빙 설정
 ├── .github/workflows/pages.yml  # GitHub Pages 자동 배포 워크플로우
 ├── demo/
-│   ├── style.css                # 시뮬레이터 스타일시트
-│   └── app.js                   # 시뮬레이터 인터랙션 컨트롤러
+│   ├── style.css                # 시뮬레이터 반응형/모바일 스타일시트
+│   ├── typing-simulator.js      # 두벌식 조합기 + 자동/수동 타이핑 시뮬레이터
+│   └── app.js                   # 한/영 다국어 시뮬레이터 컨트롤러
 └── README.md
 ```
 

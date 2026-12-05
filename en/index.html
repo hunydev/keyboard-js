@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>KeyBoard.js: Zero-dependency DOM Virtual Keyboard Library</title>
+    <meta name="description" content="Zero-dependency JavaScript virtual keyboard library supporting Korean KS X 5002 (KR/EN default), US ANSI, Japanese JIS, and Chinese Zhuyin/Pinyin layouts with ResizeObserver scaling.">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+    <meta name="author" content="Janghun (hunydev)">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="canonical" href="https://hunydev.github.io/keyboard-js/en/">
+    <link rel="alternate" hreflang="ko" href="https://hunydev.github.io/keyboard-js/">
+    <link rel="alternate" hreflang="en" href="https://hunydev.github.io/keyboard-js/en/">
+    <link rel="alternate" hreflang="x-default" href="https://hunydev.github.io/keyboard-js/">
+
+    <meta property="og:site_name" content="KeyBoard.js">
+    <meta property="og:title" content="KeyBoard.js: Zero-dependency DOM Virtual Keyboard Library">
+    <meta property="og:description" content="Single-file vanilla JS virtual keyboard with Korean/English dual legends, JIS Japanese, Chinese Zhuyin/Pinyin, typing simulator, and physical key code telemetry.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://hunydev.github.io/keyboard-js/en/">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:locale:alternate" content="ko_KR">
+    <meta property="og:image" content="https://hunydev.github.io/keyboard-js/share.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="KeyBoard.js virtual keyboard interactive simulator preview">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KeyBoard.js: Zero-dependency DOM Virtual Keyboard Library">
+    <meta name="twitter:description" content="Single-file DOM virtual keyboard supporting KR/EN, US ANSI, JIS Japanese, and Chinese layouts with live typing simulation.">
+    <meta name="twitter:image" content="https://hunydev.github.io/keyboard-js/share.png">
+
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../demo/style.css">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "SoftwareSourceCode",
+          "name": "KeyBoard.js",
+          "description": "Zero-dependency JavaScript virtual keyboard library that renders Korean KS X 5002 (KR/EN default), US ANSI, Japanese JIS, and Chinese Zhuyin/Pinyin layouts inside any DOM container.",
+          "url": "https://hunydev.github.io/keyboard-js/en/",
+          "codeRepository": "https://github.com/hunydev/keyboard-js",
+          "programmingLanguage": "JavaScript",
+          "runtimePlatform": "Web Browser (DOM)",
+          "license": "https://opensource.org/licenses/MIT",
+          "inLanguage": ["en", "ko"],
+          "author": {
+            "@type": "Person",
+            "name": "Janghun",
+            "url": "https://github.com/hunydev"
+          },
+          "keywords": ["virtual keyboard", "javascript keyboard library", "korean 2-beolsik keyboard", "JIS keyboard", "zhuyin keyboard", "DOM keyboard simulator"]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Does KeyBoard.js require dependencies or a build step?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. KeyBoard.js ships as a single zero-dependency file (keyboard.js) that runs directly from a script tag or CommonJS import."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which keyboard layouts are built in?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Five layouts ship built in: Korean Standard KS X 5002 with KR/EN dual legends (ko, default), US ANSI English (en), Japanese JIS Kana (ja), Chinese Zhuyin Bopomofo (zh), and Chinese Simplified Pinyin (zh-cn)."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can KeyBoard.js distinguish Left and Right Shift or Ctrl keys?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Internal key state is indexed by physical DOM code such as ControlLeft, ControlRight, ShiftLeft, and ShiftRight, allowing independent styling and event inspection."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How does responsive scaling work in narrow containers or mobile viewports?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "ResizeObserver monitors the host container and computes exact sub-pixel key widths and scale factors so all six rows align cleanly down to 320px screens without clipping."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+</head>
+<body>
+    <header class="nav">
+        <div class="wrap nav__inner">
+            <a class="skip-link" href="#main">Skip to content</a>
+            <a class="brand" href="#main">
+                <svg class="brand__mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+                    <rect x="1" y="1" width="30" height="30" rx="6" fill="#111111"/>
+                    <rect x="6" y="8" width="5" height="5" rx="1" fill="#ffffff"/>
+                    <rect x="13.5" y="8" width="5" height="5" rx="1" fill="#ffffff"/>
+                    <rect x="21" y="8" width="5" height="5" rx="1" fill="#1a4be0"/>
+                    <rect x="6" y="15.5" width="7" height="5" rx="1" fill="#ffffff"/>
+                    <rect x="15.5" y="15.5" width="10.5" height="5" rx="1" fill="#ffffff"/>
+                    <rect x="9" y="22.5" width="14" height="3" rx="1" fill="#ffffff" opacity="0.85"/>
+                </svg>
+                <span>KeyBoard.js</span>
+            </a>
+
+            <nav aria-label="Primary sections">
+                <ul class="nav__links">
+                    <li><a class="nav__link" href="#simulator">Simulator</a></li>
+                    <li><a class="nav__link" href="#responsive-lab">Responsive Lab</a></li>
+                    <li><a class="nav__link" href="#api">API Reference</a></li>
+                    <li><a class="nav__link" href="#faq">FAQ</a></li>
+                </ul>
+            </nav>
+
+            <div class="nav__actions">
+                <div class="lang-switch" role="navigation" aria-label="Language switch">
+                    <a class="lang-switch__item" href="../" hreflang="ko">KO</a>
+                    <a class="lang-switch__item" href="./" aria-current="page">EN</a>
+                </div>
+                <a class="btn btn--secondary btn--sm" href="https://github.com/hunydev/keyboard-js" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a class="btn btn--primary btn--sm" href="#simulator">Open simulator</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main">
+        <nav class="mobile-jump" aria-label="Quick section jump">
+            <a class="mobile-jump__link" href="#simulator">Simulator</a>
+            <a class="mobile-jump__link" href="#responsive-lab">Responsive Lab</a>
+            <a class="mobile-jump__link" href="#api">API</a>
+            <a class="mobile-jump__link" href="#faq">FAQ</a>
+        </nav>
+
+        <!-- Hero -->
+        <section class="hero" aria-labelledby="hero-heading">
+            <div class="wrap hero__grid">
+                <div>
+                    <h1 id="hero-heading" class="hero__title">
+                        KeyBoard.js
+                        <span class="hero__title-muted">DOM virtual keyboard library</span>
+                    </h1>
+                </div>
+                <div class="hero__side">
+                    <p class="hero__lead">
+                        Render Korean standard (KR/EN), US ANSI, Japanese JIS, and Chinese Zhuyin or Pinyin keyboards in any DOM container, with programmatic key marking, press locking, tooltips, and physical code events.
+                    </p>
+                    <ul class="hero__facts" aria-label="Library specifications">
+                        <li>0 dependencies</li>
+                        <li>Single file keyboard.js</li>
+                        <li>5 layouts (KR default)</li>
+                        <li>ResizeObserver auto-fit</li>
+                    </ul>
+                    <div class="hero__cta">
+                        <a class="btn btn--primary" href="#simulator">Try simulator</a>
+                        <a class="btn btn--secondary" href="#api">Read API docs</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 1: Interactive Simulator Workbench -->
+        <section class="section" id="simulator" aria-labelledby="sim-heading">
+            <div class="wrap">
+                <div class="section__head">
+                    <div>
+                        <h2 id="sim-heading" class="section__title">Interactive simulator</h2>
+                        <p class="section__desc">
+                            Test auto and manual typing modes, CJK layouts, key marking, tooltips, and physical key code logs against one live instance.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="workbench">
+                    <!-- Stage Toolbar -->
+                    <div class="stage-bar">
+                        <div class="stage-bar__group">
+                            <div class="seg" role="group" aria-label="Keyboard language layout">
+                                <button type="button" class="seg__btn" data-layout="ko" aria-pressed="true">KR/EN</button>
+                                <button type="button" class="seg__btn" data-layout="en" aria-pressed="false">EN</button>
+                                <button type="button" class="seg__btn" data-layout="ja" aria-pressed="false">JP JIS</button>
+                                <button type="button" class="seg__btn" data-layout="zh" aria-pressed="false">ZH Zhuyin</button>
+                                <button type="button" class="seg__btn" data-layout="zh-cn" aria-pressed="false">CN Pinyin</button>
+                            </div>
+                            <div class="seg" role="group" aria-label="Keyboard theme">
+                                <button type="button" class="seg__btn" data-theme="light" aria-pressed="true">Light</button>
+                                <button type="button" class="seg__btn" data-theme="dark" aria-pressed="false">Dark</button>
+                                <button type="button" class="seg__btn" data-theme="mono" aria-pressed="false">Mono</button>
+                            </div>
+                            <button type="button" class="btn btn--secondary btn--sm" id="togglePhysicalBtn" aria-pressed="true">
+                                Hardware keyboard: On
+                            </button>
+                            <button type="button" class="btn btn--secondary btn--sm" id="toggleTypingSimBtn" aria-pressed="false">
+                                Typing simulator
+                            </button>
+                            <button type="button" class="btn btn--ghost btn--sm" id="stageResetBtn">
+                                Reset all
+                            </button>
+                        </div>
+                        <div class="stage-telemetry" aria-live="polite">
+                            <span>Last key</span>
+                            <strong id="lastInputKey">-</strong>
+                            <span id="lastInputCode">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Live Keyboard Canvas -->
+                    <div class="stage-canvas" id="stageCanvas" data-stage-bg="light">
+                        <div class="typing-tray" id="typingTray" hidden>
+                            <div class="typing-tray__head">
+                                <div class="typing-tray__meta">
+                                    <div class="seg" role="group" aria-label="Typing mode">
+                                        <button type="button" class="seg__btn" data-typing-mode="auto" aria-pressed="true">Auto simulation</button>
+                                        <button type="button" class="seg__btn" data-typing-mode="manual" aria-pressed="false">Manual input</button>
+                                    </div>
+                                    <span class="typing-tray__stats" id="typingStats">Ready</span>
+                                </div>
+                                <div class="typing-tray__actions">
+                                    <select id="typingSpeedSelect" class="typing-select" aria-label="Typing speed">
+                                        <option value="slow">Slow</option>
+                                        <option value="normal" selected>Normal</option>
+                                        <option value="fast">Fast</option>
+                                    </select>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="typingPauseBtn">Pause</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="typingNextBtn">Next sentence</button>
+                                </div>
+                            </div>
+                            <div class="typing-line typing-line--target" id="typingTargetLine" aria-label="Target practice sentence"></div>
+                            <div class="typing-line typing-line--output" id="typingOutputWrap" aria-label="Live typed output"><span id="typingOutputText"></span><span class="typing-caret" id="typingCaret" aria-hidden="true"></span><input type="text" id="typingManualInput" class="typing-manual-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Manual typing input" hidden></div>
+                        </div>
+                        <div id="keyboard-area"></div>
+                    </div>
+
+                    <!-- Live Code Preview Bar -->
+                    <div class="code-bar">
+                        <div class="code-bar__content">
+                            <span class="code-bar__tag">API</span>
+                            <code class="code-bar__snippet" id="liveCodeSnippet">const kb = new KeyBoard('#keyboard-area', { layout: 'ko', syncPhysicalKeyboard: true });</code>
+                        </div>
+                        <button type="button" class="code-bar__copy" id="copyCodeBtn">Copy</button>
+                    </div>
+
+                    <!-- Inline Status Strip -->
+                    <div class="status-strip" role="status" aria-live="polite">
+                        <p class="status-strip__msg" id="statusMessage">Korean standard (KR/EN) layout loaded by default. Click virtual keys or type on your keyboard.</p>
+                        <span class="status-strip__hint">Supports Hangul, Kana, Zhuyin, and physical DOM codes</span>
+                    </div>
+
+                    <!-- Control Tabs -->
+                    <div class="tabs" role="tablist" aria-label="Simulator controls">
+                        <button type="button" class="tab" role="tab" id="tab-mark" aria-selected="true" aria-controls="panel-mark">
+                            Mark &amp; Style <span class="tab__code">mark</span>
+                        </button>
+                        <button type="button" class="tab" role="tab" id="tab-actuate" aria-selected="false" aria-controls="panel-actuate">
+                            Actuate &amp; Flow <span class="tab__code">click / press / flow</span>
+                        </button>
+                        <button type="button" class="tab" role="tab" id="tab-layout" aria-selected="false" aria-controls="panel-layout">
+                            Layout &amp; Hide <span class="tab__code">options / hide</span>
+                        </button>
+                        <button type="button" class="tab" role="tab" id="tab-tooltip" aria-selected="false" aria-controls="panel-tooltip">
+                            Tooltips <span class="tab__code">tooltip</span>
+                        </button>
+                        <button type="button" class="tab" role="tab" id="tab-events" aria-selected="false" aria-controls="panel-events">
+                            Event Log <span class="tab__code">onpress / onunpress</span>
+                        </button>
+                    </div>
+
+                    <!-- Panel 1: Mark & Style -->
+                    <div class="panel" role="tabpanel" id="panel-mark" aria-labelledby="tab-mark">
+                        <div class="panel__grid">
+                            <div class="control-group">
+                                <div class="control-row">
+                                    <div class="field">
+                                        <label class="field__label" for="markKeysInput">Target keys (English, Hangul, Kana, Zhuyin, or physical code)</label>
+                                        <input type="text" id="markKeysInput" class="input input--mono" value="w, a, s, d, space" placeholder="e.g. w, a, s, d, controlleft, ㅂ">
+                                    </div>
+                                    <div class="field field--colors">
+                                        <label class="field__label" for="markColorPicker">Background color</label>
+                                        <div class="color-picker-wrap">
+                                            <button type="button" class="swatch is-selected" data-swatch="#1a4be0" style="background:#1a4be0" aria-label="Blue #1a4be0"></button>
+                                            <button type="button" class="swatch" data-swatch="#c93b1d" style="background:#c93b1d" aria-label="Vermilion #c93b1d"></button>
+                                            <button type="button" class="swatch" data-swatch="#147a4b" style="background:#147a4b" aria-label="Green #147a4b"></button>
+                                            <button type="button" class="swatch" data-swatch="#d18b00" style="background:#d18b00" aria-label="Amber #d18b00"></button>
+                                            <button type="button" class="swatch" data-swatch="#181817" style="background:#181817" aria-label="Charcoal #181817"></button>
+                                            <input type="color" id="markColorPicker" class="color-native" value="#1a4be0" aria-label="Custom background color">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="check-row">
+                                    <label class="check">
+                                        <input type="checkbox" id="markBorderCheck">
+                                        <span>Border accent (borderColor)</span>
+                                    </label>
+                                    <label class="check">
+                                        <input type="checkbox" id="markShadowCheck">
+                                        <span>Shadow accent (shadowColor)</span>
+                                    </label>
+                                </div>
+
+                                <div class="control-row">
+                                    <button type="button" class="btn btn--primary btn--sm" id="applyMarkBtn">Apply mark</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" id="clearTargetMarkBtn">Clear target keys</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="clearAllMarksBtn">Clear all marks</button>
+                                </div>
+                            </div>
+
+                            <div class="preset-box">
+                                <p class="preset-box__title">Mark presets and selective clearing</p>
+                                <div class="preset-list">
+                                    <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="hangul-vowels">Korean vowels + Hangul</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="gaming">Gaming (WASD + Space)</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="shortcut">Shortcut (Left Ctrl + C/V/Z)</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="combined">Border + Shadow combo</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="fn">Function row F1–F12</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="spectrum">Digit row spectrum</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="multi-group">Mark 3 groups</button>
+                                </div>
+                                <p class="preset-box__title">Selective clear (clearMarks)</p>
+                                <div class="preset-list">
+                                    <button type="button" class="btn btn--ghost btn--sm" data-clear-group="wasd">Clear WASD</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" data-clear-group="digits">Clear 1–5</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" data-clear-group="space">Clear Space</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 2: Actuate -->
+                    <div class="panel" role="tabpanel" id="panel-actuate" aria-labelledby="tab-actuate" hidden>
+                        <div class="panel__grid">
+                            <div class="control-group">
+                                <div class="control-row">
+                                    <div class="field">
+                                        <label class="field__label" for="stateKeyInput">Target keys (click · press · unpress)</label>
+                                        <input type="text" id="stateKeyInput" class="input input--mono" value="shiftleft" placeholder="e.g. shiftleft, ctrl, space">
+                                    </div>
+                                    <div class="range-field">
+                                        <div class="range-field__top">
+                                            <label class="field__label" for="clickDelayRange">Click duration</label>
+                                            <span class="range-field__val" id="clickDelayVal">300ms</span>
+                                        </div>
+                                        <input type="range" id="clickDelayRange" min="80" max="1200" step="20" value="300">
+                                    </div>
+                                </div>
+
+                                <div class="control-row">
+                                    <button type="button" class="btn btn--primary btn--sm" id="clickKeyBtn">Click key</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" id="pressLockBtn">Hold down (press)</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" id="unpressLockBtn">Release (unpress)</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="toggleLockBtn">Toggle hold</button>
+                                </div>
+
+                                <div>
+                                    <span class="field__label">Locked keys (pointer cannot release until unpress)</span>
+                                    <div class="chip-row" id="lockedKeysRow">
+                                        <span class="status-strip__hint">None</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="preset-box">
+                                <p class="preset-box__title">Sequential animation (flow)</p>
+                                <div class="control-row">
+                                    <div class="field">
+                                        <label class="field__label" for="flowInput">Text string or comma-separated keys</label>
+                                        <input type="text" id="flowInput" class="input input--mono" value="keyboard.js" placeholder="e.g. keyboard.js or h,e,l,l,o">
+                                    </div>
+                                </div>
+                                <div class="control-row">
+                                    <div class="range-field">
+                                        <div class="range-field__top">
+                                            <label class="field__label" for="flowDelayRange">Interval (delay)</label>
+                                            <span class="range-field__val" id="flowDelayVal">180ms</span>
+                                        </div>
+                                        <input type="range" id="flowDelayRange" min="60" max="600" step="20" value="180">
+                                    </div>
+                                    <div class="range-field">
+                                        <div class="range-field__top">
+                                            <label class="field__label" for="flowHoldRange">Key hold (pressDelay)</label>
+                                            <span class="range-field__val" id="flowHoldVal">140ms</span>
+                                        </div>
+                                        <input type="range" id="flowHoldRange" min="60" max="500" step="20" value="140">
+                                    </div>
+                                </div>
+                                <div class="preset-list">
+                                    <button type="button" class="btn btn--primary btn--sm" id="runFlowBtn">Run sequence</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="stopFlowBtn">Stop</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-flow-preset="hangul">Hangul (ㅎㅏㄴㄱㅡㄹ)</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-flow-preset="hello">HELLO</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-flow-preset="keyboard.js">KEYBOARD.JS</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-flow-preset="wasd">WASD + Space</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 3: Layout Options & Hide/Show -->
+                    <div class="panel" role="tabpanel" id="panel-layout" aria-labelledby="tab-layout" hidden>
+                        <div class="panel__grid">
+                            <div class="control-group">
+                                <span class="field__label">Constructor layout options (updateOptions)</span>
+                                <div class="check-row">
+                                    <label class="check">
+                                        <input type="checkbox" id="optHiddenEscape">
+                                        <span>Hide ESC (hiddenEscape)</span>
+                                    </label>
+                                    <label class="check">
+                                        <input type="checkbox" id="optHiddenFunction">
+                                        <span>Hide F1–F12 (hiddenFunction)</span>
+                                    </label>
+                                    <label class="check">
+                                        <input type="checkbox" id="optHiddenArrow">
+                                        <span>Hide arrows (hiddenArrow)</span>
+                                    </label>
+                                </div>
+
+                                <div class="control-row">
+                                    <div class="field field--compact">
+                                        <label class="field__label" for="optLayoutSelect">Language layout (layout)</label>
+                                        <select id="optLayoutSelect" class="select">
+                                            <option value="ko" selected>Korean Standard — KR/EN (ko)</option>
+                                            <option value="en">English — US ANSI (en)</option>
+                                            <option value="ja">Japanese — JIS Kana (ja)</option>
+                                            <option value="zh">Chinese — Zhuyin (zh)</option>
+                                            <option value="zh-cn">Chinese — Simplified Pinyin (zh-cn)</option>
+                                        </select>
+                                    </div>
+                                    <div class="field field--compact">
+                                        <label class="field__label" for="optArrowPosition">Arrow cluster (arrowPosition)</label>
+                                        <select id="optArrowPosition" class="select">
+                                            <option value="right" selected>Right TKL cluster (right)</option>
+                                            <option value="bottom">Bottom centered (bottom)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="preset-box">
+                                <p class="preset-box__title">Per-key visibility (layout-preserving)</p>
+                                <div class="control-row">
+                                    <div class="field">
+                                        <label class="field__label" for="hideKeysInput">Target keys</label>
+                                        <input type="text" id="hideKeysInput" class="input input--mono" value="q, w, e, r, t" placeholder="e.g. q, w, e, r, t, space">
+                                    </div>
+                                </div>
+                                <div class="preset-list">
+                                    <button type="button" class="btn btn--primary btn--sm" id="hideKeysBtn">Hide keys</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" id="showKeysBtn">Show keys</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" id="selectiveResetBtn">Reset target keys</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="waveHideDemoBtn">Run hide/show wave</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 4: Tooltips -->
+                    <div class="panel" role="tabpanel" id="panel-tooltip" aria-labelledby="tab-tooltip" hidden>
+                        <div class="panel__grid">
+                            <div class="control-group">
+                                <div class="control-row">
+                                    <div class="field">
+                                        <label class="field__label" for="tooltipKeysInput">Target keys</label>
+                                        <input type="text" id="tooltipKeysInput" class="input input--mono" value="w, a, s, d">
+                                    </div>
+                                    <div class="field field--compact">
+                                        <label class="field__label" for="tooltipTriggerSelect">Trigger (on)</label>
+                                        <select id="tooltipTriggerSelect" class="select">
+                                            <option value="hover" selected>hover</option>
+                                            <option value="click">click (toggle)</option>
+                                            <option value="press">press (while held)</option>
+                                        </select>
+                                    </div>
+                                    <div class="field field--compact">
+                                        <label class="field__label" for="tooltipPositionSelect">Position</label>
+                                        <select id="tooltipPositionSelect" class="select">
+                                            <option value="relative" selected>relative (anchored)</option>
+                                            <option value="center">center (modal)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="field">
+                                    <label class="field__label" for="tooltipContentInput">Tooltip HTML / text</label>
+                                    <input type="text" id="tooltipContentInput" class="input" value="Directional movement key.">
+                                </div>
+
+                                <div class="control-row">
+                                    <button type="button" class="btn btn--primary btn--sm" id="applyTooltipBtn">Attach tooltip</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" id="clearTooltipsBtn">Clear tooltips</button>
+                                </div>
+                            </div>
+
+                            <div class="preset-box">
+                                <p class="preset-box__title">Tooltip presets</p>
+                                <div class="preset-list">
+                                    <button type="button" class="btn btn--secondary btn--sm" data-tooltip-preset="hover-wasd">WASD hover</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-tooltip-preset="click-mods">Enter / Space click</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-tooltip-preset="press-qer">Q / E / R press</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-tooltip-preset="center-esc">ESC centered</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-tooltip-preset="html-tab">Tab HTML card</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-tooltip-preset="multi-digits">Digits 1–5</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel 5: Event Logger -->
+                    <div class="panel" role="tabpanel" id="panel-events" aria-labelledby="tab-events" hidden>
+                        <div class="control-group">
+                            <div class="control-row">
+                                <button type="button" class="btn btn--primary btn--sm" id="toggleLogBtn" aria-pressed="true">Global logging: On</button>
+                                <button type="button" class="btn btn--secondary btn--sm" id="bindSpecificTestBtn">Test A / S listeners</button>
+                                <button type="button" class="btn btn--ghost btn--sm" id="clearLogBtn">Clear log</button>
+                                <span class="status-strip__hint" id="logCountText">0 events</span>
+                            </div>
+
+                            <div class="log-box" aria-label="Key event log">
+                                <div class="log-head">
+                                    <span>Time</span>
+                                    <span>Event</span>
+                                    <span>Key</span>
+                                    <span>Physical code (dataset.code)</span>
+                                    <span>Source</span>
+                                </div>
+                                <div class="log-body" id="eventLogBody">
+                                    <div class="log-row log-row--empty">Press virtual or hardware keys to inspect exact physical codes like ControlLeft and ControlRight.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Responsive Sizing & Multi-Panel Aspect Matrix -->
+        <section class="section section--alt" id="responsive-lab" aria-labelledby="lab-heading">
+            <div class="wrap">
+                <div class="section__head">
+                    <div>
+                        <h2 id="lab-heading" class="section__title">Responsive scaling lab</h2>
+                        <p class="section__desc">
+                            ResizeObserver and sub-pixel unit widths (u × keySize + (u - 1) × gap) keep all rows flush across mobile, tower, and wide-banner frames.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="lab-card">
+                    <div class="lab-controls">
+                        <div class="range-field">
+                            <div class="range-field__top">
+                                <label class="field__label" for="labWidthRange">Container width</label>
+                                <span class="range-field__val" id="labWidthVal">720px</span>
+                            </div>
+                            <input type="range" id="labWidthRange" min="240" max="1120" step="10" value="720">
+                        </div>
+
+                        <div class="range-field">
+                            <div class="range-field__top">
+                                <label class="field__label" for="labHeightRange">Container height</label>
+                                <span class="range-field__val" id="labHeightVal">280px</span>
+                            </div>
+                            <input type="range" id="labHeightRange" min="140" max="480" step="10" value="280">
+                        </div>
+
+                        <div class="field field--compact">
+                            <label class="field__label" for="labArrowSelect">Arrow cluster</label>
+                            <select id="labArrowSelect" class="select">
+                                <option value="right" selected>Right (right)</option>
+                                <option value="bottom">Bottom (bottom)</option>
+                                <option value="hidden">Hidden</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="lab-presets" role="group" aria-label="Container size presets">
+                        <button type="button" class="btn btn--secondary btn--sm" data-lab-size="300,220">Small (300×220)</button>
+                        <button type="button" class="btn btn--secondary btn--sm" data-lab-size="720,280">Standard (720×280)</button>
+                        <button type="button" class="btn btn--secondary btn--sm" data-lab-size="1040,210">Wide Banner (1040×210)</button>
+                        <button type="button" class="btn btn--secondary btn--sm" data-lab-size="320,440">Tall Tower (320×440)</button>
+                        <button type="button" class="btn btn--secondary btn--sm" data-lab-size="840,440">Large Modal (840×440)</button>
+                    </div>
+
+                    <div class="lab-stage">
+                        <div class="lab-frame" id="labFrame"></div>
+                    </div>
+
+                    <div class="lab-metrics" aria-live="polite">
+                        <div class="metric">
+                            <div class="metric__label">Container box</div>
+                            <div class="metric__val" id="metricBox">720 × 280</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric__label">Aspect ratio</div>
+                            <div class="metric__val" id="metricRatio">2.57:1</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric__label">Computed key size</div>
+                            <div class="metric__val" id="metricKeySize">-</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric__label">Applied scale</div>
+                            <div class="metric__val" id="metricScale">1.000×</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric__label">Rows / cluster</div>
+                            <div class="metric__val" id="metricRows">6 rows · right</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Multi-Panel Matrix -->
+                <div class="matrix-head">
+                    <h3>Multi-panel aspect and layout matrix</h3>
+                    <p>Six independent KeyBoard instances across KR, JP, ZH, CN, and EN layouts rendered simultaneously.</p>
+                </div>
+
+                <div class="matrix" id="aspectMatrix">
+                    <div class="matrix-tile matrix-tile--banner">
+                        <div class="matrix-tile__bar">
+                            <span class="matrix-tile__name">Wide banner · Korean (ko)</span>
+                            <span class="matrix-tile__dim" data-dim-for="matrix-banner">-</span>
+                        </div>
+                        <div class="matrix-tile__mount keyboard-panel" id="matrix-banner"></div>
+                    </div>
+
+                    <div class="matrix-tile matrix-tile--standard">
+                        <div class="matrix-tile__bar">
+                            <span class="matrix-tile__name">Standard dark · Japanese JIS (ja)</span>
+                            <span class="matrix-tile__dim" data-dim-for="matrix-standard">-</span>
+                        </div>
+                        <div class="matrix-tile__mount keyboard-panel" id="matrix-standard"></div>
+                    </div>
+
+                    <div class="matrix-tile matrix-tile--square">
+                        <div class="matrix-tile__bar">
+                            <span class="matrix-tile__name">Square panel · Chinese Zhuyin (zh)</span>
+                            <span class="matrix-tile__dim" data-dim-for="matrix-square">-</span>
+                        </div>
+                        <div class="matrix-tile__mount keyboard-panel" id="matrix-square"></div>
+                    </div>
+
+                    <div class="matrix-tile matrix-tile--compact">
+                        <div class="matrix-tile__bar">
+                            <span class="matrix-tile__name">60% compact · Chinese Pinyin (zh-cn)</span>
+                            <span class="matrix-tile__dim" data-dim-for="matrix-compact">-</span>
+                        </div>
+                        <div class="matrix-tile__mount keyboard-panel" id="matrix-compact"></div>
+                    </div>
+
+                    <div class="matrix-tile matrix-tile--tower">
+                        <div class="matrix-tile__bar">
+                            <span class="matrix-tile__name">Tall tower · English Mono (en)</span>
+                            <span class="matrix-tile__dim" data-dim-for="matrix-tower">-</span>
+                        </div>
+                        <div class="matrix-tile__mount keyboard-panel" id="matrix-tower"></div>
+                    </div>
+
+                    <div class="matrix-tile matrix-tile--micro">
+                        <div class="matrix-tile__bar">
+                            <span class="matrix-tile__name">Micro thumbnail · Korean (ko)</span>
+                            <span class="matrix-tile__dim" data-dim-for="matrix-micro">-</span>
+                        </div>
+                        <div class="matrix-tile__mount keyboard-panel" id="matrix-micro"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: API Reference -->
+        <section class="section" id="api" aria-labelledby="api-heading">
+            <div class="wrap">
+                <div class="section__head">
+                    <div>
+                        <h2 id="api-heading" class="section__title">API reference</h2>
+                        <p class="section__desc">
+                            Drop in a single script file with zero external packages or build configuration.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="api-grid">
+                    <div class="control-group">
+                        <div class="code-block">
+                            <div class="code-block__head">
+                                <span>Quick start (HTML)</span>
+                                <button type="button" class="code-bar__copy" id="copyQuickStartBtn">Copy</button>
+                            </div>
+                            <pre id="quickStartCode">&lt;div id="keyboard"&gt;&lt;/div&gt;
+&lt;script src="keyboard.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  // Default layout: 'ko' (Korean KS X 5002 KR/EN)
+  const kb = new KeyBoard('#keyboard', {
+    layout: 'ko',          // 'ko' | 'en' | 'ja' | 'zh' | 'zh-cn'
+    theme: 'light',
+    syncPhysicalKeyboard: true
+  });
+
+  kb.mark(['w', 'a', 's', 'd'], '#1a4be0');
+  kb.onpress((key, el, detail) =&gt; {
+    console.log(detail.code, detail.sub, detail.source);
+  });
+&lt;/script&gt;</pre>
+                        </div>
+
+                        <div class="code-block">
+                            <div class="code-block__head">
+                                <span>Constructor options</span>
+                                <span>Defaults</span>
+                            </div>
+                            <pre>{
+  layout: 'ko',               // 'ko' | 'en' | 'ja' | 'zh' | 'zh-cn'
+  hiddenEscape: false,        // Hide Escape key
+  hiddenFunction: false,      // Hide F1-F12 row
+  hiddenArrow: false,         // Hide arrow cluster
+  arrowPosition: 'right',     // 'right' | 'bottom'
+  theme: 'light',             // 'light' | 'dark' | 'mono'
+  syncPhysicalKeyboard: false,// Mirror hardware keystrokes
+  injectStyles: true,         // Auto-inject base stylesheet
+  debug: false                // Log layout metrics to console
+}</pre>
+                        </div>
+                    </div>
+
+                    <div class="spec-list" aria-label="Method list">
+                        <div class="spec-row">
+                            <code class="spec-row__sig">mark(keys, colorOrOpts)</code>
+                            <p class="spec-row__desc">Highlight keys with a color string or options object and automatic WCAG text contrast.</p>
+                            <button type="button" class="spec-row__try" data-try-api="mark">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">clearMarks(keys?)</code>
+                            <p class="spec-row__desc">Remove custom marks from selected keys or the entire keyboard.</p>
+                            <button type="button" class="spec-row__try" data-try-api="clearMarks">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">click(keys, opts?)</code>
+                            <p class="spec-row__desc">Actuate keys momentarily for a specified pressDelay duration.</p>
+                            <button type="button" class="spec-row__try" data-try-api="click">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">press / unpress(keys, opts?)</code>
+                            <p class="spec-row__desc">Programmatically hold keys down or release locked key states.</p>
+                            <button type="button" class="spec-row__try" data-try-api="press">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">flow(keys, opts?)</code>
+                            <p class="spec-row__desc">Animate sequential key actuation from an array or string; cancel with stopFlow().</p>
+                            <button type="button" class="spec-row__try" data-try-api="flow">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">hide / show(keys)</code>
+                            <p class="spec-row__desc">Hide or reveal individual keys while preserving exact row alignment.</p>
+                            <button type="button" class="spec-row__try" data-try-api="hide">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">tooltip(keys, opts, html)</code>
+                            <p class="spec-row__desc">Attach hover, click, or press tooltips in relative or centered positions.</p>
+                            <button type="button" class="spec-row__try" data-try-api="tooltip">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">onpress / onunpress</code>
+                            <p class="spec-row__desc">Register global or per-key/code listeners with an unsubscribe return function.</p>
+                            <button type="button" class="spec-row__try" data-try-api="events">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">setLayout(layout)</code>
+                            <p class="spec-row__desc">Switch between ko, en, ja, zh, and zh-cn keyboard layouts live.</p>
+                            <button type="button" class="spec-row__try" data-try-api="layout">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">updateOptions(opts)</code>
+                            <p class="spec-row__desc">Update layout, arrow placement, or hidden rows without losing event listeners.</p>
+                            <button type="button" class="spec-row__try" data-try-api="options">Run</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">reset(keys?) / destroy()</code>
+                            <p class="spec-row__desc">Restore default key states or detach DOM nodes, observers, and open tooltips.</p>
+                            <button type="button" class="spec-row__try" data-try-api="reset">Run</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: FAQ -->
+        <section class="section section--alt" id="faq" aria-labelledby="faq-heading">
+            <div class="wrap">
+                <div class="section__head">
+                    <div>
+                        <h2 id="faq-heading" class="section__title">Frequently asked questions</h2>
+                        <p class="section__desc">Technical answers on integration, multilingual layouts, and responsive behavior.</p>
+                    </div>
+                </div>
+
+                <div class="faq-list">
+                    <div class="faq-item">
+                        <h3 class="faq-item__q">Does KeyBoard.js require dependencies or a build step?</h3>
+                        <p class="faq-item__a">No. <code>keyboard.js</code> ships as a standalone vanilla JavaScript file that works via a plain script tag or CommonJS import.</p>
+                    </div>
+                    <div class="faq-item">
+                        <h3 class="faq-item__q">Which keyboard layouts are built in?</h3>
+                        <p class="faq-item__a">Five layouts are included: Korean KS X 5002 KR/EN (<code>ko</code>, default), US ANSI English (<code>en</code>), Japanese JIS Kana (<code>ja</code>), Chinese Zhuyin (<code>zh</code>), and Simplified Chinese Pinyin (<code>zh-cn</code>).</p>
+                    </div>
+                    <div class="faq-item">
+                        <h3 class="faq-item__q">Can it distinguish Left and Right Shift or Ctrl keys?</h3>
+                        <p class="faq-item__a">Yes. Key state is stored per physical DOM code such as <code>ControlLeft</code> and <code>ControlRight</code>, so left and right modifiers can be styled and logged separately.</p>
+                    </div>
+                    <div class="faq-item">
+                        <h3 class="faq-item__q">Does it fit narrow mobile screens without horizontal overflow?</h3>
+                        <p class="faq-item__a"><code>ResizeObserver</code> recalculates key unit sizes and scale automatically whenever the container resizes, keeping all six rows intact down to 320px viewports.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="wrap">
+            <div class="footer__top">
+                <div>
+                    <div class="footer__brand">KeyBoard.js</div>
+                    <p class="footer__note">Zero-dependency ANSI and CJK DOM virtual keyboard library, hosted as static HTML on GitHub Pages.</p>
+                </div>
+                <div class="footer__links">
+                    <a class="footer__link" href="#simulator">Simulator</a>
+                    <a class="footer__link" href="#responsive-lab">Responsive Lab</a>
+                    <a class="footer__link" href="#api">API Reference</a>
+                    <a class="footer__link" href="#faq">FAQ</a>
+                    <a class="footer__link" href="../" hreflang="ko">한국어</a>
+                    <a class="footer__link" href="../llms.txt">llms.txt</a>
+                    <a class="footer__link" href="https://github.com/hunydev/keyboard-js" target="_blank" rel="noopener noreferrer">GitHub</a>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <span>MIT License · hunydev/keyboard-js</span>
+                <span>2026</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../keyboard.js"></script>
+    <script src="../demo/typing-simulator.js"></script>
+    <script src="../demo/app.js"></script>
+</body>
+</html>

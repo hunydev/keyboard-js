@@ -1,7 +1,8 @@
 /**
- * Human-like Typing Practice Simulator for KeyBoard.js
+ * Human-like Typing Practice Simulator + Manual Typing Mode for KeyBoard.js
  * Includes a real KS X 5002 (2-beolsik) Hangul composer/decomposer,
- * adjacent-key slip typo model, natural inter-key rhythm, and Backspace recovery.
+ * adjacent-key slip typo model, natural inter-key rhythm, Backspace recovery,
+ * and interactive manual typing (physical keyboard + virtual key tap).
  */
 (function (root) {
     'use strict';
@@ -75,7 +76,6 @@
     const ZHUYIN_TO_KEY = Object.fromEntries(Object.entries(KEY_TO_ZH_ZHUYIN).map(([k, v]) => [v, k]));
     const KANA_TO_KEY = Object.fromEntries(Object.entries(KEY_TO_JA_KANA).map(([k, v]) => [v, k]));
 
-    // Physical QWERTY adjacent keys for realistic slip typos
     const NEIGHBORS = {
         q: ['w', 'a'], w: ['q', 'e', 's'], e: ['w', 'r', 'd'], r: ['e', 't', 'f'], t: ['r', 'y', 'g'],
         y: ['t', 'u', 'h'], u: ['y', 'i', 'j'], i: ['u', 'o', 'k'], o: ['i', 'p', 'l'], p: ['o', 'l'],
@@ -116,7 +116,43 @@
         ]
     };
 
-    // Compose an array of Hangul jamo + literal chars using authentic 2-beolsik rules
+    const UI_TEXT = {
+        ko: {
+            pause: '일시정지',
+            resume: '재개',
+            codeAuto: "kb.click(key, { pressDelay }); // 사람 리듬 자동 타이핑 + 오타/Backspace",
+            codeManual: "kb.onpress((key, el, detail) => ...); // 수동 직접 입력 모드",
+            statusAutoStart: '자동 타이핑 시뮬레이션을 시작했습니다. 사람 리듬과 오타·백스페이스 교정을 확인하세요.',
+            statusManualStart: '직접 입력(수동) 모드입니다. 실제 키보드로 치거나 아래 가상 키보드를 탭해 문장을 입력해 보세요.',
+            statusStop: '타이핑 시뮬레이터를 종료했습니다.',
+            statusPause: '자동 타이핑을 일시정지했습니다.',
+            statusResume: '자동 타이핑을 재개했습니다.',
+            statsAuto: (cpm, pct, typos) => `${cpm} 타/분 · ${pct}% · 오타 수정 ${typos}회`,
+            statsManual: (cpm, acc, pct) => `${cpm} 타/분 · 정확도 ${acc}% · ${pct}%`,
+            statsManualReady: '입력 대기 중 · 물리 키보드 또는 가상 키 탭',
+            doneAuto: (typos) => `문장 입력 완료 (오타 수정 ${typos}회). 잠시 후 다음 문장을 시작합니다.`,
+            doneManual: (cpm, acc) => `문장 완료 (${cpm} 타/분 · 정확도 ${acc}%). Enter 또는 다음 문장을 누르세요.`,
+            manualPlaceholder: '여기에 직접 입력하거나 아래 가상 키보드를 눌러보세요...'
+        },
+        en: {
+            pause: 'Pause',
+            resume: 'Resume',
+            codeAuto: "kb.click(key, { pressDelay }); // Human-paced auto typing with typos & Backspace",
+            codeManual: "kb.onpress((key, el, detail) => ...); // Interactive manual typing mode",
+            statusAutoStart: 'Auto typing simulation started with human cadence, slip typos, and Backspace recovery.',
+            statusManualStart: 'Manual typing mode active. Type on your physical keyboard or tap virtual keys below.',
+            statusStop: 'Typing simulator closed.',
+            statusPause: 'Auto typing paused.',
+            statusResume: 'Auto typing resumed.',
+            statsAuto: (cpm, pct, typos) => `${cpm} CPM · ${pct}% · ${typos} typos fixed`,
+            statsManual: (cpm, acc, pct) => `${cpm} CPM · ${acc}% accuracy · ${pct}%`,
+            statsManualReady: 'Ready · Type on hardware keyboard or tap virtual keys',
+            doneAuto: (typos) => `Sentence complete (${typos} typos fixed). Loading next sentence.`,
+            doneManual: (cpm, acc) => `Completed at ${cpm} CPM (${acc}% accuracy). Press Enter or Next sentence.`,
+            manualPlaceholder: 'Type here on your keyboard or tap the virtual keys below...'
+        }
+    };
+
     function composeHangulTokens(tokens) {
         let result = '';
         let cho = -1;
@@ -142,7 +178,6 @@
             const jungIdx = JUNG.indexOf(ch);
 
             if (choIdx !== -1) {
-                // Consonant
                 if (cho === -1) {
                     cho = choIdx;
                 } else if (jung === -1) {
@@ -150,47 +185,28 @@
                     cho = choIdx;
                 } else if (jong === 0) {
                     const asJong = JONG.indexOf(ch);
-                    if (asJong > 0) {
-                        jong = asJong;
-                    } else {
-                        flush();
-                        cho = choIdx;
-                    }
+                    if (asJong > 0) jong = asJong;
+                    else { flush(); cho = choIdx; }
                 } else {
                     const combined = COMPOUND_JONG_JOIN[JONG[jong] + ch];
-                    if (combined) {
-                        jong = JONG.indexOf(combined);
-                    } else {
-                        flush();
-                        cho = choIdx;
-                    }
+                    if (combined) jong = JONG.indexOf(combined);
+                    else { flush(); cho = choIdx; }
                 }
             } else if (jungIdx !== -1) {
-                // Vowel
                 if (cho === -1) {
-                    if (jung === -1) {
-                        jung = jungIdx;
-                    } else {
+                    if (jung === -1) jung = jungIdx;
+                    else {
                         const combined = COMPOUND_JUNG_JOIN[JUNG[jung] + ch];
-                        if (combined) {
-                            jung = JUNG.indexOf(combined);
-                        } else {
-                            flush();
-                            jung = jungIdx;
-                        }
+                        if (combined) jung = JUNG.indexOf(combined);
+                        else { flush(); jung = jungIdx; }
                     }
                 } else if (jung === -1) {
                     jung = jungIdx;
                 } else if (jong === 0) {
                     const combined = COMPOUND_JUNG_JOIN[JUNG[jung] + ch];
-                    if (combined) {
-                        jung = JUNG.indexOf(combined);
-                    } else {
-                        flush();
-                        jung = jungIdx;
-                    }
+                    if (combined) jung = JUNG.indexOf(combined);
+                    else { flush(); jung = jungIdx; }
                 } else {
-                    // Linking (도깨비불): move trailing jongseong to next syllable's choseong
                     const jongChar = JONG[jong];
                     const split = COMPOUND_JONG_SPLIT[jongChar];
                     if (split) {
@@ -214,7 +230,6 @@
         return result;
     }
 
-    // Decompose a target sentence into per-keystroke steps: [{ token, key, shift }]
     function decomposeSentence(sentence, layout) {
         const steps = [];
 
@@ -233,17 +248,11 @@
                     };
 
                     pushJamo(choChar);
-                    if (COMPOUND_JUNG_SPLIT[jungChar]) {
-                        COMPOUND_JUNG_SPLIT[jungChar].forEach(pushJamo);
-                    } else {
-                        pushJamo(jungChar);
-                    }
+                    if (COMPOUND_JUNG_SPLIT[jungChar]) COMPOUND_JUNG_SPLIT[jungChar].forEach(pushJamo);
+                    else pushJamo(jungChar);
                     if (jongChar) {
-                        if (COMPOUND_JONG_SPLIT[jongChar]) {
-                            COMPOUND_JONG_SPLIT[jongChar].forEach(pushJamo);
-                        } else {
-                            pushJamo(jongChar);
-                        }
+                        if (COMPOUND_JONG_SPLIT[jongChar]) COMPOUND_JONG_SPLIT[jongChar].forEach(pushJamo);
+                        else pushJamo(jongChar);
                     }
                     continue;
                 }
@@ -255,7 +264,6 @@
             }
 
             if (layout === 'ja') {
-                // Handle voiced/semi-voiced kana (が -> か + ゛, ぱ -> は + ゜) and prolonged ー / small kana
                 const dakutenMap = {
                     'が': 'か', 'ぎ': 'き', 'ぐ': 'く', 'げ': 'け', 'ご': 'こ',
                     'ざ': 'さ', 'じ': 'し', 'ず': 'す', 'ぜ': 'せ', 'ぞ': 'そ',
@@ -266,13 +274,11 @@
                 const smallMap = { 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'っ': 'つ', 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お' };
 
                 if (dakutenMap[ch]) {
-                    const baseKey = KANA_TO_KEY[dakutenMap[ch]];
-                    steps.push({ token: ch, key: baseKey || 'a', shift: false, extraKey: '[' });
+                    steps.push({ token: ch, key: KANA_TO_KEY[dakutenMap[ch]] || 'a', shift: false, extraKey: '[' });
                     continue;
                 }
                 if (handakutenMap[ch]) {
-                    const baseKey = KANA_TO_KEY[handakutenMap[ch]];
-                    steps.push({ token: ch, key: baseKey || 'f', shift: false, extraKey: ']' });
+                    steps.push({ token: ch, key: KANA_TO_KEY[handakutenMap[ch]] || 'f', shift: false, extraKey: ']' });
                     continue;
                 }
                 if (smallMap[ch]) {
@@ -334,19 +340,27 @@
     }
 
     class TypingSimulator {
-        constructor({ kb, trayEl, targetEl, outputEl, statsEl, speedSelect, pauseBtn, nextBtn, onCode, onStatus }) {
-            this.kb = kb;
-            this.trayEl = trayEl;
-            this.targetEl = targetEl;
-            this.outputEl = outputEl;
-            this.statsEl = statsEl;
-            this.speedSelect = speedSelect;
-            this.pauseBtn = pauseBtn;
-            this.nextBtn = nextBtn;
-            this.onCode = onCode || (() => {});
-            this.onStatus = onStatus || (() => {});
+        constructor(cfg) {
+            this.kb = cfg.kb;
+            this.lang = cfg.lang === 'en' ? 'en' : 'ko';
+            this.t = UI_TEXT[this.lang];
+
+            this.trayEl = cfg.trayEl;
+            this.targetEl = cfg.targetEl;
+            this.outputWrapEl = cfg.outputWrapEl;
+            this.outputEl = cfg.outputEl;
+            this.caretEl = cfg.caretEl;
+            this.manualInputEl = cfg.manualInputEl;
+            this.statsEl = cfg.statsEl;
+            this.speedSelect = cfg.speedSelect;
+            this.pauseBtn = cfg.pauseBtn;
+            this.nextBtn = cfg.nextBtn;
+            this.modeBtns = cfg.modeBtns || [];
+            this.onCode = cfg.onCode || (() => {});
+            this.onStatus = cfg.onStatus || (() => {});
 
             this.active = false;
+            this.mode = 'auto'; // 'auto' | 'manual'
             this.paused = false;
             this.runId = 0;
             this.sentenceIndex = 0;
@@ -356,13 +370,105 @@
             this.totalKeystrokes = 0;
             this.startedAt = 0;
             this.isTypoState = false;
+            this.manualCompleted = false;
             this._pauseWaiters = [];
+            this._prevCaptureInputs = false;
+            this._kbUnsub = null;
 
+            this._bindControls();
+        }
+
+        _bindControls() {
             this.pauseBtn.addEventListener('click', () => this.togglePause());
             this.nextBtn.addEventListener('click', () => {
                 this.sentenceIndex++;
-                if (this.active) this.restart();
+                if (this.active) this._resetCurrentMode();
             });
+
+            this.modeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    this.setMode(btn.dataset.typingMode);
+                });
+            });
+
+            if (this.manualInputEl) {
+                this.manualInputEl.placeholder = this.t.manualPlaceholder;
+                this.manualInputEl.addEventListener('input', () => {
+                    if (!this.active || this.mode !== 'manual') return;
+                    if (!this.startedAt && this.manualInputEl.value.length > 0) {
+                        this.startedAt = performance.now();
+                    }
+                    this.totalKeystrokes++;
+                    // Sync token buffer from manual input for virtual-key interop
+                    this.typedTokens = decomposeSentence(this.manualInputEl.value, this.kb.options.layout).map(s => s.token);
+                    this._renderManualState(this.manualInputEl.value);
+                });
+
+                this.manualInputEl.addEventListener('keydown', (e) => {
+                    if (!this.active || this.mode !== 'manual') return;
+                    if (e.key === 'Enter' && this.manualCompleted) {
+                        e.preventDefault();
+                        this.sentenceIndex++;
+                        this._resetCurrentMode();
+                    }
+                });
+            }
+
+            // Virtual keyboard taps feed into manual input when in manual mode
+            this._kbUnsub = this.kb.onpress((key, el, detail) => {
+                if (!this.active || this.mode !== 'manual' || detail?.source !== 'pointer') return;
+                this._handleVirtualKeyInManual(key, el, detail);
+            });
+        }
+
+        _handleVirtualKeyInManual(key, el, detail) {
+            if (!this.manualInputEl) return;
+            const code = detail?.code || '';
+            const layout = this.kb.options.layout;
+
+            if (!this.startedAt) this.startedAt = performance.now();
+
+            if (code === 'Backspace') {
+                if (layout === 'ko' && this.typedTokens.length > 0) {
+                    this.typedTokens.pop();
+                    this.manualInputEl.value = composeHangulTokens(this.typedTokens);
+                } else {
+                    this.manualInputEl.value = this.manualInputEl.value.slice(0, -1);
+                    this.typedTokens = this.manualInputEl.value.split('');
+                }
+            } else if (code === 'Enter') {
+                if (this.manualCompleted) {
+                    this.sentenceIndex++;
+                    this._resetCurrentMode();
+                }
+                return;
+            } else if (code === 'Space') {
+                this.typedTokens.push(' ');
+                this.manualInputEl.value = layout === 'ko'
+                    ? composeHangulTokens(this.typedTokens)
+                    : this.manualInputEl.value + ' ';
+            } else {
+                const sub = detail?.sub || '';
+                const ch = (layout === 'ko' && sub && JAMO_TO_KEY[sub])
+                    ? sub
+                    : (layout === 'ja' && sub && KANA_TO_KEY[sub])
+                        ? sub
+                        : (layout === 'zh' && sub && ZHUYIN_TO_KEY[sub])
+                            ? sub
+                            : (key.length === 1 ? key : '');
+                if (!ch) return;
+
+                if (layout === 'ko') {
+                    this.typedTokens.push(ch);
+                    this.manualInputEl.value = composeHangulTokens(this.typedTokens);
+                } else {
+                    this.manualInputEl.value += ch;
+                    this.typedTokens = this.manualInputEl.value.split('');
+                }
+            }
+
+            this.totalKeystrokes++;
+            this._renderManualState(this.manualInputEl.value);
         }
 
         getSpeedFactor() {
@@ -376,14 +482,29 @@
             return this.active;
         }
 
+        getMode() {
+            return this.mode;
+        }
+
+        setMode(newMode) {
+            const valid = newMode === 'manual' ? 'manual' : 'auto';
+            if (this.mode === valid && this.active) return;
+
+            this.mode = valid;
+            this.modeBtns.forEach(btn => {
+                btn.setAttribute('aria-pressed', String(btn.dataset.typingMode === valid));
+            });
+
+            if (this.active) {
+                this._resetCurrentMode();
+            }
+        }
+
         start() {
             this.active = true;
             this.paused = false;
-            this.pauseBtn.textContent = '일시정지';
             this.trayEl.hidden = false;
-            this.onCode("kb.click(key, { pressDelay }); // 사람 리듬 타이핑 + 오타/Backspace 시뮬레이션");
-            this.onStatus('타이핑 시뮬레이터를 시작했습니다. 자연스러운 리듬과 오타·백스페이스 교정을 확인하세요.');
-            this.restart();
+            this._resetCurrentMode();
         }
 
         stop() {
@@ -391,10 +512,11 @@
             this.paused = false;
             this.runId++;
             this._resolvePauseWaiters();
+            this._restoreCaptureInputs();
             this.trayEl.hidden = true;
-            this.outputEl.parentElement.classList.remove('is-typo');
+            this.outputWrapEl.classList.remove('is-typo', 'is-manual');
             this.kb.unpress(['shiftleft', 'shiftright']);
-            this.onStatus('타이핑 시뮬레이터를 종료했습니다.');
+            this.onStatus(this.t.statusStop);
         }
 
         toggle() {
@@ -404,30 +526,131 @@
         }
 
         togglePause() {
-            if (!this.active) return;
+            if (!this.active || this.mode !== 'auto') return;
             this.paused = !this.paused;
-            this.pauseBtn.textContent = this.paused ? '재개' : '일시정지';
+            this.pauseBtn.textContent = this.paused ? this.t.resume : this.t.pause;
             if (!this.paused) {
                 this._resolvePauseWaiters();
-                this.onStatus('타이핑 시뮬레이션을 재개했습니다.');
+                this.onStatus(this.t.statusResume);
             } else {
-                this.onStatus('타이핑 시뮬레이션을 일시정지했습니다.');
+                this.onStatus(this.t.statusPause);
             }
         }
 
         onLayoutChange() {
             if (!this.active) return;
             this.sentenceIndex = 0;
-            this.restart();
+            this._resetCurrentMode();
         }
 
-        restart() {
-            if (!this.active) return;
+        _restoreCaptureInputs() {
+            if (this._prevCaptureInputs !== null) {
+                this.kb.options.captureInputs = this._prevCaptureInputs;
+                this._prevCaptureInputs = null;
+            }
+        }
+
+        _resetCurrentMode() {
             this.runId++;
             this.paused = false;
-            this.pauseBtn.textContent = '일시정지';
+            this.pauseBtn.textContent = this.t.pause;
             this._resolvePauseWaiters();
-            this._runLoop(this.runId);
+            this.kb.unpress(['shiftleft', 'shiftright']);
+
+            const layout = this.kb.options.layout;
+            const pool = PRACTICE_SENTENCES[layout] || PRACTICE_SENTENCES.ko;
+            this.currentSentence = pool[this.sentenceIndex % pool.length];
+            this.typedTokens = [];
+            this.typoCount = 0;
+            this.totalKeystrokes = 0;
+            this.isTypoState = false;
+            this.manualCompleted = false;
+
+            const isManual = this.mode === 'manual';
+            this.speedSelect.hidden = isManual;
+            this.pauseBtn.hidden = isManual;
+            this.outputEl.hidden = isManual;
+            this.caretEl.hidden = isManual;
+            this.manualInputEl.hidden = !isManual;
+            this.outputWrapEl.classList.toggle('is-manual', isManual);
+            this.outputWrapEl.classList.remove('is-typo');
+
+            if (isManual) {
+                this.startedAt = 0;
+                this.manualInputEl.value = '';
+                this._prevCaptureInputs = this.kb.options.captureInputs;
+                this.kb.options.captureInputs = true;
+                this._renderTargetWithText('', false);
+                this.statsEl.textContent = this.t.statsManualReady;
+                this.onCode(this.t.codeManual);
+                this.onStatus(this.t.statusManualStart);
+                setTimeout(() => this.manualInputEl.focus(), 40);
+            } else {
+                this._restoreCaptureInputs();
+                this.onCode(this.t.codeAuto);
+                this.onStatus(this.t.statusAutoStart);
+                this._runLoop(this.runId);
+            }
+        }
+
+        _renderTargetWithText(currentText, isAutoMode) {
+            const layout = this.kb.options.layout;
+            const target = this.currentSentence;
+            const frag = document.createDocumentFragment();
+            const typedLen = currentText.length;
+            let mismatches = 0;
+
+            for (let i = 0; i < target.length; i++) {
+                const span = document.createElement('span');
+                span.textContent = target[i];
+                if (i < typedLen) {
+                    const isLastComposing = layout === 'ko' && i === typedLen - 1 && !this.isTypoState;
+                    if (currentText[i] === target[i]) {
+                        span.className = 'typing-char--done';
+                    } else if (isLastComposing && isAutoMode) {
+                        span.className = 'typing-char--cur';
+                    } else if (isLastComposing && !isAutoMode && i === typedLen - 1) {
+                        span.className = 'typing-char--cur';
+                    } else {
+                        span.className = 'typing-char--err';
+                        mismatches++;
+                    }
+                } else if (i === typedLen) {
+                    span.className = 'typing-char--cur';
+                }
+                frag.appendChild(span);
+            }
+
+            this.targetEl.innerHTML = '';
+            this.targetEl.appendChild(frag);
+            return mismatches;
+        }
+
+        _renderManualState(value) {
+            const target = this.currentSentence;
+            const mismatches = this._renderTargetWithText(value, false);
+            this.outputWrapEl.classList.toggle('is-typo', mismatches > 0);
+
+            if (value.length === 0) {
+                this.statsEl.textContent = this.t.statsManualReady;
+                this.manualCompleted = false;
+                return;
+            }
+
+            const elapsedMin = Math.max((performance.now() - (this.startedAt || performance.now())) / 60000, 0.01);
+            const cpm = Math.min(999, Math.round(this.totalKeystrokes / elapsedMin));
+            const matched = Math.max(0, Math.min(value.length, target.length) - mismatches);
+            const acc = Math.round((matched / Math.max(1, value.length)) * 100);
+            const pct = Math.min(100, Math.round((value.length / Math.max(1, target.length)) * 100));
+
+            this.statsEl.textContent = this.t.statsManual(cpm, acc, pct);
+
+            if (value === target) {
+                this.manualCompleted = true;
+                this.onStatus(this.t.doneManual(cpm, acc));
+            } else {
+                this.manualCompleted = false;
+            }
         }
 
         _resolvePauseWaiters() {
@@ -444,51 +667,26 @@
         async _sleep(ms, myRun) {
             const scaled = Math.max(25, Math.round(ms * this.getSpeedFactor()));
             await new Promise(resolve => setTimeout(resolve, scaled));
-            if (myRun !== this.runId || !this.active) return false;
+            if (myRun !== this.runId || !this.active || this.mode !== 'auto') return false;
             await this._waitIfPaused(myRun);
-            return myRun === this.runId && this.active;
+            return myRun === this.runId && this.active && this.mode === 'auto';
         }
 
-        _renderLines() {
+        _renderAutoLines() {
             const layout = this.kb.options.layout;
             const currentText = layout === 'ko'
                 ? composeHangulTokens(this.typedTokens)
                 : this.typedTokens.join('');
 
             this.outputEl.textContent = currentText;
-            this.outputEl.parentElement.classList.toggle('is-typo', this.isTypoState);
+            this.outputWrapEl.classList.toggle('is-typo', this.isTypoState);
 
-            // Render target sentence with matched / current / typo coloring
-            const target = this.currentSentence;
-            const frag = document.createDocumentFragment();
-            const typedLen = currentText.length;
+            this._renderTargetWithText(currentText, true);
 
-            for (let i = 0; i < target.length; i++) {
-                const span = document.createElement('span');
-                span.textContent = target[i];
-                if (i < typedLen) {
-                    const isLastComposing = layout === 'ko' && i === typedLen - 1 && !this.isTypoState;
-                    if (currentText[i] === target[i]) {
-                        span.className = 'typing-char--done';
-                    } else if (isLastComposing) {
-                        span.className = 'typing-char--cur';
-                    } else {
-                        span.className = 'typing-char--err';
-                    }
-                } else if (i === typedLen) {
-                    span.className = 'typing-char--cur';
-                }
-                frag.appendChild(span);
-            }
-
-            this.targetEl.innerHTML = '';
-            this.targetEl.appendChild(frag);
-
-            // Update CPM / progress / typo counter
             const elapsedMin = Math.max((performance.now() - this.startedAt) / 60000, 0.01);
             const cpm = Math.min(999, Math.round(this.totalKeystrokes / elapsedMin));
-            const pct = Math.min(100, Math.round((currentText.length / Math.max(1, target.length)) * 100));
-            this.statsEl.textContent = `${cpm} 타/분 · ${pct}% · 오타 수정 ${this.typoCount}회`;
+            const pct = Math.min(100, Math.round((currentText.length / Math.max(1, this.currentSentence.length)) * 100));
+            this.statsEl.textContent = this.t.statsAuto(cpm, pct, this.typoCount);
         }
 
         async _actuateKey(key, shift, myRun, isTypo = false) {
@@ -523,7 +721,7 @@
         }
 
         async _runLoop(myRun) {
-            while (this.active && myRun === this.runId) {
+            while (this.active && this.mode === 'auto' && myRun === this.runId) {
                 const layout = this.kb.options.layout;
                 const pool = PRACTICE_SENTENCES[layout] || PRACTICE_SENTENCES.ko;
                 this.currentSentence = pool[this.sentenceIndex % pool.length];
@@ -534,7 +732,7 @@
                 this.startedAt = performance.now();
 
                 const steps = decomposeSentence(this.currentSentence, layout);
-                this._renderLines();
+                this._renderAutoLines();
 
                 if (!(await this._sleep(420, myRun))) return;
 
@@ -542,7 +740,7 @@
                 let plannedTypoIndex = Math.max(5, Math.min(steps.length - 5, randRange(6, Math.min(16, steps.length - 4))));
 
                 for (let i = 0; i < steps.length; i++) {
-                    if (!this.active || myRun !== this.runId) return;
+                    if (!this.active || this.mode !== 'auto' || myRun !== this.runId) return;
                     const step = steps[i];
 
                     const canTypo =
@@ -560,13 +758,11 @@
                             this.typoCount++;
                             this.isTypoState = true;
 
-                            // 1) Slip onto wrong adjacent key
                             this.typedTokens.push(typo.token);
                             this.totalKeystrokes++;
                             if (!(await this._actuateKey(typo.key, typo.shift, myRun, true))) return;
-                            this._renderLines();
+                            this._renderAutoLines();
 
-                            // 2) 38% chance the typist doesn't notice immediately and hits 1 extra key first
                             let backspacesNeeded = 1;
                             if (i + 1 < steps.length && steps[i + 1].key !== 'space' && Math.random() < 0.38) {
                                 if (!(await this._sleep(randRange(75, 130), myRun))) return;
@@ -574,29 +770,25 @@
                                 this.typedTokens.push(extraStep.token);
                                 this.totalKeystrokes++;
                                 if (!(await this._actuateKey(extraStep.key, extraStep.shift, myRun, false))) return;
-                                this._renderLines();
+                                this._renderAutoLines();
                                 backspacesNeeded = 2;
                             }
 
-                            // 3) Human notices mistake ("oops" pause)
                             if (!(await this._sleep(randRange(230, 390), myRun))) return;
 
-                            // 4) Press Backspace to erase mistake(s)
                             for (let b = 0; b < backspacesNeeded; b++) {
                                 this.typedTokens.pop();
                                 this.totalKeystrokes++;
                                 if (!(await this._actuateKey('backspace', false, myRun, false))) return;
                                 if (b === backspacesNeeded - 1) this.isTypoState = false;
-                                this._renderLines();
+                                this._renderAutoLines();
                                 if (!(await this._sleep(randRange(95, 155), myRun))) return;
                             }
 
-                            // Small beat before typing the right key
                             if (!(await this._sleep(randRange(65, 130), myRun))) return;
                         }
                     }
 
-                    // Normal intended keystroke
                     this.isTypoState = false;
                     this.typedTokens.push(step.token);
                     this.totalKeystrokes++;
@@ -605,28 +797,24 @@
                         if (!(await this._sleep(randRange(45, 80), myRun))) return;
                         if (!(await this._actuateKey(step.extraKey, false, myRun, false))) return;
                     }
-                    this._renderLines();
+                    this._renderAutoLines();
                     cleanStreak++;
 
-                    // Natural human inter-key rhythm
                     let pause;
                     if (step.key === 'space') {
                         pause = randRange(135, 240);
                     } else if (step.shift || step.key === '.' || step.key === ',') {
                         pause = randRange(120, 195);
                     } else if (Math.random() < 0.08) {
-                        // Occasional brief thinking pause
                         pause = randRange(230, 360);
                     } else {
-                        // Fluid typing burst
                         pause = randRange(65, 135);
                     }
 
                     if (!(await this._sleep(pause, myRun))) return;
                 }
 
-                // Completed sentence — natural rest before next sentence
-                this.onStatus(`문장 입력 완료 (오타 수정 ${this.typoCount}회). 잠시 후 다음 문장을 시작합니다.`);
+                this.onStatus(this.t.doneAuto(this.typoCount));
                 if (!(await this._sleep(1900, myRun))) return;
                 this.sentenceIndex++;
             }
