@@ -2,9 +2,9 @@
 
 의존성 없이 브라우저 DOM에 표준 ANSI 가상 키보드를 렌더링하고 제어하는 JavaScript 라이브러리입니다.
 
-- 한국어 데모 (GitHub Pages): https://hunydev.github.io/keyboard-js/
-- English Demo (GitHub Pages): https://hunydev.github.io/keyboard-js/en/
-- GEO / LLM 요약 문서: https://hunydev.github.io/keyboard-js/llms.txt
+- 한국어 데모 (GitHub Pages): https://keyboard.huny.dev/
+- English Demo (GitHub Pages): https://keyboard.huny.dev/en/
+- GEO / LLM 요약 문서: https://keyboard.huny.dev/llms.txt
 - 단일 파일: `keyboard.js` (Zero-dependency, `window.KeyBoard` 및 CommonJS 지원)
 
 ## 주요 기능

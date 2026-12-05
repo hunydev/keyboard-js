@@ -16,4 +16,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://hunydev.github.io/keyboard-js/sitemap.xml
+Sitemap: https://keyboard.huny.dev/sitemap.xml

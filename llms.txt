@@ -3,8 +3,8 @@
 > Zero-dependency JavaScript virtual keyboard library for browser DOM rendering, programmatic key control, and CJK + English layouts.
 
 ## Links
-- Korean Demo & Docs: https://hunydev.github.io/keyboard-js/
-- English Demo & Docs: https://hunydev.github.io/keyboard-js/en/
+- Korean Demo & Docs: https://keyboard.huny.dev/
+- English Demo & Docs: https://keyboard.huny.dev/en/
 - Repository: https://github.com/hunydev/keyboard-js
 - Source File: https://raw.githubusercontent.com/hunydev/keyboard-js/main/keyboard.js
 - License: MIT
