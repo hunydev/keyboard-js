@@ -64,7 +64,7 @@
                     <ul class="hero__facts" aria-label="라이브러리 제원">
                         <li>의존성 0개</li>
                         <li>단일 파일 keyboard.js</li>
-                        <li>ANSI 87키</li>
+                        <li>한/영 표준 기본 · 중/일 지원</li>
                         <li>ResizeObserver 자동 스케일링</li>
                     </ul>
                     <div class="hero__cta">
@@ -91,6 +91,13 @@
                     <!-- Stage Toolbar -->
                     <div class="stage-bar">
                         <div class="stage-bar__group">
+                            <div class="seg" role="group" aria-label="키보드 언어 배열">
+                                <button type="button" class="seg__btn" data-layout="ko" aria-pressed="true">한/영 KR</button>
+                                <button type="button" class="seg__btn" data-layout="en" aria-pressed="false">영어 EN</button>
+                                <button type="button" class="seg__btn" data-layout="ja" aria-pressed="false">일본어 JP</button>
+                                <button type="button" class="seg__btn" data-layout="zh" aria-pressed="false">주음 ZH</button>
+                                <button type="button" class="seg__btn" data-layout="zh-cn" aria-pressed="false">병음 CN</button>
+                            </div>
                             <div class="seg" role="group" aria-label="키보드 테마">
                                 <button type="button" class="seg__btn" data-theme="light" aria-pressed="true">라이트</button>
                                 <button type="button" class="seg__btn" data-theme="dark" aria-pressed="false">다크</button>
@@ -119,15 +126,15 @@
                     <div class="code-bar">
                         <div class="code-bar__content">
                             <span class="code-bar__tag">API</span>
-                            <code class="code-bar__snippet" id="liveCodeSnippet">const kb = new KeyBoard('#keyboard-area', { syncPhysicalKeyboard: true });</code>
+                            <code class="code-bar__snippet" id="liveCodeSnippet">const kb = new KeyBoard('#keyboard-area', { layout: 'ko', syncPhysicalKeyboard: true });</code>
                         </div>
                         <button type="button" class="code-bar__copy" id="copyCodeBtn">복사</button>
                     </div>
 
                     <!-- Inline Status Strip -->
                     <div class="status-strip" role="status" aria-live="polite">
-                        <p class="status-strip__msg" id="statusMessage">가상 키보드를 클릭하거나 실제 키보드를 입력해 보세요.</p>
-                        <span class="status-strip__hint">Left / Right Modifier 물리 코드 구분 지원</span>
+                        <p class="status-strip__msg" id="statusMessage">한국어 표준(한/영 병기) 배열이 기본 적용되어 있습니다. 가상 키나 실제 키보드를 눌러보세요.</p>
+                        <span class="status-strip__hint">한글 자모·가나·주음 및 물리 코드 직접 지정 지원</span>
                     </div>
 
                     <!-- Control Tabs -->
@@ -155,8 +162,8 @@
                             <div class="control-group">
                                 <div class="control-row">
                                     <div class="field">
-                                        <label class="field__label" for="markKeysInput">대상 키 (쉼표 구분, 물리 코드 가능)</label>
-                                        <input type="text" id="markKeysInput" class="input input--mono" value="w, a, s, d" placeholder="예: a, space, controlleft, arrowup">
+                                        <label class="field__label" for="markKeysInput">대상 키 (영문·한글 자모·가나·주음·물리 코드 가능)</label>
+                                        <input type="text" id="markKeysInput" class="input input--mono" value="ㅂ, ㅈ, ㄷ, ㄱ, 한/영" placeholder="예: ㅂ, ㅈ, w, space, controlleft, 한/영">
                                     </div>
                                     <div class="field field--colors">
                                         <label class="field__label" for="markColorPicker">배경 색상</label>
@@ -192,6 +199,7 @@
                             <div class="preset-box">
                                 <p class="preset-box__title">마킹 프리셋 및 선택 해제 테스트</p>
                                 <div class="preset-list">
+                                    <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="hangul-vowels">한글 모음 + 한/영</button>
                                     <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="gaming">게이밍 (WASD + Space)</button>
                                     <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="shortcut">단축키 (Left Ctrl + C/V/Z)</button>
                                     <button type="button" class="btn btn--secondary btn--sm" data-mark-preset="combined">테두리 + 그림자 조합</button>
@@ -269,6 +277,7 @@
                                 <div class="preset-list">
                                     <button type="button" class="btn btn--primary btn--sm" id="runFlowBtn">시퀀스 실행</button>
                                     <button type="button" class="btn btn--ghost btn--sm" id="stopFlowBtn">중지</button>
+                                    <button type="button" class="btn btn--secondary btn--sm" data-flow-preset="hangul">한글 (ㅎㅏㄴㄱㅡㄹ)</button>
                                     <button type="button" class="btn btn--secondary btn--sm" data-flow-preset="hello">HELLO</button>
                                     <button type="button" class="btn btn--secondary btn--sm" data-flow-preset="keyboard.js">KEYBOARD.JS</button>
                                     <button type="button" class="btn btn--secondary btn--sm" data-flow-preset="wasd">WASD + Space</button>
@@ -298,6 +307,16 @@
                                 </div>
 
                                 <div class="control-row">
+                                    <div class="field field--compact">
+                                        <label class="field__label" for="optLayoutSelect">키보드 언어 배열 (layout)</label>
+                                        <select id="optLayoutSelect" class="select">
+                                            <option value="ko" selected>한국어 표준 — 한/영 (ko)</option>
+                                            <option value="en">영어 표준 — US ANSI (en)</option>
+                                            <option value="ja">일본어 표준 — JIS 가나 (ja)</option>
+                                            <option value="zh">중국어 주음 — 注音 (zh)</option>
+                                            <option value="zh-cn">중국어 병음 — 简体 (zh-cn)</option>
+                                        </select>
+                                    </div>
                                     <div class="field field--compact">
                                         <label class="field__label" for="optArrowPosition">방향키 배치 (arrowPosition)</label>
                                         <select id="optArrowPosition" class="select">
@@ -483,14 +502,14 @@
 
                 <!-- Multi-Panel Matrix -->
                 <div class="matrix-head">
-                    <h3>멀티 패널 비율 매트릭스</h3>
-                    <p>서로 다른 6개 비율의 컨테이너에 독립된 KeyBoard 인스턴스를 동시에 렌더링한 결과입니다.</p>
+                    <h3>멀티 패널 비율 · 다국어 배열 매트릭스</h3>
+                    <p>서로 다른 6개 비율의 컨테이너에 한/영·중/일 배열과 테마를 독립 인스턴스로 동시에 렌더링한 결과입니다.</p>
                 </div>
 
                 <div class="matrix" id="aspectMatrix">
                     <div class="matrix-tile matrix-tile--banner">
                         <div class="matrix-tile__bar">
-                            <span class="matrix-tile__name">와이드 배너</span>
+                            <span class="matrix-tile__name">와이드 배너 · 한국어 표준 (ko)</span>
                             <span class="matrix-tile__dim" data-dim-for="matrix-banner">-</span>
                         </div>
                         <div class="matrix-tile__mount keyboard-panel" id="matrix-banner"></div>
@@ -498,7 +517,7 @@
 
                     <div class="matrix-tile matrix-tile--standard">
                         <div class="matrix-tile__bar">
-                            <span class="matrix-tile__name">표준 데스크톱 (다크)</span>
+                            <span class="matrix-tile__name">표준 데스크톱 · 일본어 JIS 다크 (ja)</span>
                             <span class="matrix-tile__dim" data-dim-for="matrix-standard">-</span>
                         </div>
                         <div class="matrix-tile__mount keyboard-panel" id="matrix-standard"></div>
@@ -506,7 +525,7 @@
 
                     <div class="matrix-tile matrix-tile--square">
                         <div class="matrix-tile__bar">
-                            <span class="matrix-tile__name">정사각 패널 (하단 방향키)</span>
+                            <span class="matrix-tile__name">정사각 패널 · 중국어 주음 (zh)</span>
                             <span class="matrix-tile__dim" data-dim-for="matrix-square">-</span>
                         </div>
                         <div class="matrix-tile__mount keyboard-panel" id="matrix-square"></div>
@@ -514,7 +533,7 @@
 
                     <div class="matrix-tile matrix-tile--compact">
                         <div class="matrix-tile__bar">
-                            <span class="matrix-tile__name">60% 컴팩트 (F열·방향키 숨김)</span>
+                            <span class="matrix-tile__name">60% 컴팩트 · 중국어 병음 (zh-cn)</span>
                             <span class="matrix-tile__dim" data-dim-for="matrix-compact">-</span>
                         </div>
                         <div class="matrix-tile__mount keyboard-panel" id="matrix-compact"></div>
@@ -522,7 +541,7 @@
 
                     <div class="matrix-tile matrix-tile--tower">
                         <div class="matrix-tile__bar">
-                            <span class="matrix-tile__name">세로 타워 (모노)</span>
+                            <span class="matrix-tile__name">세로 타워 · 영어 모노 (en)</span>
                             <span class="matrix-tile__dim" data-dim-for="matrix-tower">-</span>
                         </div>
                         <div class="matrix-tile__mount keyboard-panel" id="matrix-tower"></div>
@@ -530,7 +549,7 @@
 
                     <div class="matrix-tile matrix-tile--micro">
                         <div class="matrix-tile__bar">
-                            <span class="matrix-tile__name">초소형 썸네일</span>
+                            <span class="matrix-tile__name">초소형 썸네일 · 한국어 (ko)</span>
                             <span class="matrix-tile__dim" data-dim-for="matrix-micro">-</span>
                         </div>
                         <div class="matrix-tile__mount keyboard-panel" id="matrix-micro"></div>
@@ -561,15 +580,16 @@
                             <pre id="quickStartCode">&lt;div id="keyboard"&gt;&lt;/div&gt;
 &lt;script src="keyboard.js"&gt;&lt;/script&gt;
 &lt;script&gt;
+  // 기본값 layout: 'ko' (한국어 표준 한/영 병기)
   const kb = new KeyBoard('#keyboard', {
+    layout: 'ko',          // 'ko' | 'en' | 'ja' | 'zh' | 'zh-cn'
     theme: 'light',
-    arrowPosition: 'right',
     syncPhysicalKeyboard: true
   });
 
-  kb.mark(['w', 'a', 's', 'd'], '#1a4be0');
+  kb.mark(['ㅂ', 'ㅈ', 'ㄷ', 'ㄱ'], '#1a4be0');
   kb.onpress((key, el, detail) =&gt; {
-    console.log(detail.code, detail.source);
+    console.log(detail.code, detail.sub, detail.source);
   });
 &lt;/script&gt;</pre>
                         </div>
@@ -580,6 +600,7 @@
                                 <span>기본값</span>
                             </div>
                             <pre>{
+  layout: 'ko',               // 'ko' | 'en' | 'ja' | 'zh' | 'zh-cn'
   hiddenEscape: false,        // ESC 키 숨김
   hiddenFunction: false,      // F1~F12 키 숨김
   hiddenArrow: false,         // 방향키 숨김
@@ -632,6 +653,11 @@
                             <code class="spec-row__sig">onpress / onunpress</code>
                             <p class="spec-row__desc">전역 또는 특정 키·물리 코드(ControlLeft 등) 리스너를 등록하고 구독 해제 함수를 반환합니다.</p>
                             <button type="button" class="spec-row__try" data-try-api="events">실행</button>
+                        </div>
+                        <div class="spec-row">
+                            <code class="spec-row__sig">setLayout(layout)</code>
+                            <p class="spec-row__desc">한국어 표준(ko), 영어(en), 일본어 JIS(ja), 중국어 주음(zh), 간체 병음(zh-cn) 배열을 전환합니다.</p>
+                            <button type="button" class="spec-row__try" data-try-api="layout">실행</button>
                         </div>
                         <div class="spec-row">
                             <code class="spec-row__sig">updateOptions(opts)</code>

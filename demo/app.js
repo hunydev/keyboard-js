@@ -70,9 +70,11 @@
     // Event log renderer
     function appendLog(type, key, el, detail) {
         const code = detail?.code || el?.dataset?.code || '-';
+        const sub = detail?.sub || el?.dataset?.sub || '';
         const source = detail?.source || 'api';
+        const displayKey = sub ? `${key} (${sub})` : key;
 
-        $('lastInputKey').textContent = key;
+        $('lastInputKey').textContent = displayKey;
         $('lastInputCode').textContent = code;
 
         if (!state.loggingEnabled) return;
@@ -91,7 +93,7 @@
         row.innerHTML = `
             <span class="log-meta">${ts}</span>
             <span class="${type === 'PRESS' ? 'log-type--press' : 'log-type--unpress'}">${type}</span>
-            <span>${escapeHtml(key)}</span>
+            <span>${escapeHtml(displayKey)}</span>
             <span class="log-code">${escapeHtml(code)}</span>
             <span class="log-meta">${escapeHtml(source)}</span>
         `;
@@ -148,9 +150,34 @@
         state.waveTimers = [];
     }
 
+    const LAYOUT_LABELS = {
+        ko: '한국어 표준 (KS X 5002 한/영 병기)',
+        en: '영어 표준 (US ANSI)',
+        ja: '일본어 표준 (JIS 가나 + 영문)',
+        zh: '중국어 주음 (注音 + 영문)',
+        'zh-cn': '중국어 간체 병음 (简体)'
+    };
+
+    function applyMainLayout(layoutId) {
+        clearWaveTimers();
+        state.kb.setLayout(layoutId);
+        state.lockedKeys.clear();
+        renderLockedChips();
+
+        document.querySelectorAll('[data-layout]').forEach(btn => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.layout === layoutId));
+        });
+        const sel = $('optLayoutSelect');
+        if (sel) sel.value = layoutId;
+
+        setCodePreview(`kb.setLayout('${layoutId}');`);
+        setStatus(`키보드 배열을 ${LAYOUT_LABELS[layoutId] || layoutId}(으)로 전환했습니다.`);
+    }
+
     // Initialize main simulator keyboard
     function initMainSimulator() {
         state.kb = new KeyBoard('#keyboard-area', {
+            layout: 'ko',
             theme: 'light',
             arrowPosition: 'right',
             syncPhysicalKeyboard: true
@@ -158,6 +185,11 @@
 
         state.kb.onpress((key, el, detail) => appendLog('PRESS', key, el, detail));
         state.kb.onunpress((key, el, detail) => appendLog('UNPRESS', key, el, detail));
+
+        // Language layout switcher
+        document.querySelectorAll('[data-layout]').forEach(btn => {
+            btn.addEventListener('click', () => applyMainLayout(btn.dataset.layout));
+        });
 
         // Theme switcher
         document.querySelectorAll('[data-theme]').forEach(btn => {
@@ -325,7 +357,15 @@
         clearWaveTimers();
         state.kb.clearMarks();
 
-        if (preset === 'gaming') {
+        if (preset === 'hangul-vowels') {
+            if (state.kb.options.layout !== 'ko') {
+                applyMainLayout('ko');
+            }
+            state.kb.mark(['ㅛ', 'ㅕ', 'ㅑ', 'ㅐ', 'ㅔ', 'ㅗ', 'ㅓ', 'ㅏ', 'ㅣ', 'ㅠ', 'ㅜ', 'ㅡ'], '#1a4be0');
+            state.kb.mark(['한/영', '한자'], '#c93b1d');
+            setCodePreview("kb.mark(['ㅛ','ㅕ','ㅑ','ㅐ','ㅔ','ㅗ','ㅓ','ㅏ','ㅣ','ㅠ','ㅜ','ㅡ'], '#1a4be0'); kb.mark(['한/영','한자'], '#c93b1d');");
+            setStatus('한글 자모 키 이름으로 두벌식 모음 영역과 한/영·한자 키를 표시했습니다.');
+        } else if (preset === 'gaming') {
             state.kb.mark(['w', 'a', 's', 'd'], { backgroundColor: '#147a4b', borderColor: '#0c5232' });
             state.kb.mark('space', { backgroundColor: '#c93b1d', borderColor: '#8f2610' });
             state.kb.mark(['shiftleft', 'controlleft'], { backgroundColor: '#181817', color: '#ffffff' });
@@ -453,10 +493,14 @@
             btn.addEventListener('click', () => {
                 const preset = btn.dataset.flowPreset;
                 const map = {
+                    hangul: 'ㅎ, ㅏ, ㄴ, ㄱ, ㅡ, ㄹ',
                     hello: 'h, e, l, l, o',
                     'keyboard.js': 'keyboard.js',
                     wasd: 'w, a, s, d, space'
                 };
+                if (preset === 'hangul' && state.kb.options.layout !== 'ko') {
+                    applyMainLayout('ko');
+                }
                 $('flowInput').value = map[preset];
                 $('runFlowBtn').click();
             });
@@ -479,6 +523,9 @@
             setStatus('키보드 레이아웃 옵션을 반영했습니다. 이벤트 리스너는 유지됩니다.');
         };
 
+        $('optLayoutSelect').addEventListener('change', () => {
+            applyMainLayout($('optLayoutSelect').value);
+        });
         $('optHiddenEscape').addEventListener('change', applyLayoutOptions);
         $('optHiddenFunction').addEventListener('change', applyLayoutOptions);
         $('optHiddenArrow').addEventListener('change', applyLayoutOptions);
@@ -679,6 +726,12 @@
                         selectTab('tab-events');
                         $('bindSpecificTestBtn').click();
                         break;
+                    case 'layout': {
+                        const order = ['ko', 'ja', 'zh', 'zh-cn', 'en'];
+                        const next = order[(order.indexOf(state.kb.options.layout) + 1) % order.length];
+                        applyMainLayout(next);
+                        break;
+                    }
                     case 'options':
                         selectTab('tab-layout');
                         $('optArrowPosition').value = $('optArrowPosition').value === 'right' ? 'bottom' : 'right';
@@ -710,6 +763,7 @@
         $('labHeightVal').textContent = `${initialH}px`;
 
         state.labKb = new KeyBoard(frame, {
+            layout: 'ko',
             theme: 'light',
             arrowPosition: 'right'
         });
@@ -766,14 +820,14 @@
 
         updateTelemetry();
 
-        // Multi-panel matrix (6 simultaneous instances with distinct aspect ratios)
+        // Multi-panel matrix (6 simultaneous instances across aspect ratios & KR/EN/JP/ZH layouts)
         const matrixConfigs = [
-            { id: 'matrix-banner', opts: { theme: 'light', arrowPosition: 'right' }, mark: ['q', 'w', 'e', 'r'], color: '#1a4be0' },
-            { id: 'matrix-standard', opts: { theme: 'dark', arrowPosition: 'right' }, mark: ['a', 's', 'd', 'f'], color: '#147a4b' },
-            { id: 'matrix-square', opts: { theme: 'light', arrowPosition: 'bottom' }, mark: ['arrowup', 'arrowleft', 'arrowdown', 'arrowright'], color: '#c93b1d' },
-            { id: 'matrix-compact', opts: { theme: 'light', hiddenEscape: true, hiddenFunction: true, hiddenArrow: true }, mark: ['space', 'enter'], color: '#181817' },
-            { id: 'matrix-tower', opts: { theme: 'mono', arrowPosition: 'bottom' }, mark: ['1', '2', '3', '4'], color: '#1a4be0' },
-            { id: 'matrix-micro', opts: { theme: 'light', arrowPosition: 'right' }, mark: ['esc'], color: '#c93b1d' }
+            { id: 'matrix-banner', opts: { layout: 'ko', theme: 'light', arrowPosition: 'right' }, mark: ['ㅂ', 'ㅈ', 'ㄷ', 'ㄱ', '한/영'], color: '#1a4be0' },
+            { id: 'matrix-standard', opts: { layout: 'ja', theme: 'dark', arrowPosition: 'right' }, mark: ['あ', 'い', 'う', 'え', 'お', '変換'], color: '#147a4b' },
+            { id: 'matrix-square', opts: { layout: 'zh', theme: 'light', arrowPosition: 'bottom' }, mark: ['ㄅ', 'ㄆ', 'ㄇ', 'ㄈ'], color: '#c93b1d' },
+            { id: 'matrix-compact', opts: { layout: 'zh-cn', theme: 'light', hiddenEscape: true, hiddenFunction: true, hiddenArrow: true }, mark: ['enter', 'backspace'], color: '#181817' },
+            { id: 'matrix-tower', opts: { layout: 'en', theme: 'mono', arrowPosition: 'bottom' }, mark: ['1', '2', '3', '4'], color: '#1a4be0' },
+            { id: 'matrix-micro', opts: { layout: 'ko', theme: 'light', arrowPosition: 'right' }, mark: ['esc'], color: '#c93b1d' }
         ];
 
         const updateMatrixDims = () => {

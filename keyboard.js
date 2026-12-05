@@ -1,6 +1,8 @@
 /**
  * KeyBoard.js
  * Zero-dependency virtual keyboard renderer and interactive controller.
+ * Supports Korean (KS X 5002 default), English (US ANSI), Japanese (JIS),
+ * Chinese Zhuyin (Bopomofo), and Chinese Pinyin layouts.
  * https://github.com/hunydev/keyboard-js
  */
 
@@ -13,17 +15,27 @@
 }(typeof globalThis !== 'undefined' ? globalThis : window, function () {
     'use strict';
 
+    const SUPPORTED_LAYOUTS = [
+        { id: 'ko', name: '한국어 표준 (한/영)', short: 'KR', description: 'KS X 5002 두벌식 + 영문 병기 · 한자/한영 키' },
+        { id: 'en', name: '영어 표준 (US ANSI)', short: 'EN', description: '표준 US ANSI 87키 QWERTY 배열' },
+        { id: 'ja', name: '일본어 표준 (JIS)', short: 'JP', description: 'JIS 가나 + 영문 병기 · 半/全 · 無変換 · 変換 · かな' },
+        { id: 'zh', name: '중국어 주음 (注音)', short: 'ZH', description: '대천식 주음부호(ㄅㄆㄇㄈ) + 영문 병기 배열' },
+        { id: 'zh-cn', name: '중국어 병음 (简体)', short: 'CN', description: '중국 간체 병음 표준 · 中/英 · 回车 · 退格' }
+    ];
+
     const KEY_ALIASES = {
         esc: ['escape'],
         escape: ['escape'],
         backspace: ['backspace'],
         bksp: ['backspace'],
+        '退格': ['backspace'],
         tab: ['tab'],
         caps: ['capslock'],
         capslock: ['capslock'],
         'caps lock': ['capslock'],
         enter: ['enter'],
         return: ['enter'],
+        '回车': ['enter'],
         shift: ['shiftleft', 'shiftright'],
         lshift: ['shiftleft'],
         rshift: ['shiftright'],
@@ -43,6 +55,7 @@
         space: ['space'],
         spacebar: ['space'],
         ' ': ['space'],
+        '空格': ['space'],
         menu: ['contextmenu'],
         contextmenu: ['contextmenu'],
         '↑': ['arrowup'],
@@ -56,10 +69,35 @@
         arrowleft: ['arrowleft'],
         '→': ['arrowright'],
         right: ['arrowright'],
-        arrowright: ['arrowright']
+        arrowright: ['arrowright'],
+        // Korean special keys
+        '한/영': ['lang1'],
+        '한영': ['lang1'],
+        hangul: ['lang1'],
+        hangulmode: ['lang1'],
+        lang1: ['lang1'],
+        '한자': ['lang2'],
+        hanja: ['lang2'],
+        hanjamode: ['lang2'],
+        lang2: ['lang2'],
+        '₩': ['backslash'],
+        // Japanese special keys
+        '半/全': ['backquote'],
+        '半角/全角': ['backquote'],
+        zenkaku: ['backquote'],
+        hankaku: ['backquote'],
+        '無変換': ['nonconvert'],
+        nonconvert: ['nonconvert'],
+        '変換': ['convert'],
+        convert: ['convert'],
+        'かな': ['kanamode'],
+        kanamode: ['kanamode'],
+        // Chinese special keys
+        '中/英': ['capslock'],
+        '、': ['backslash']
     };
 
-    const KEYBOARD_LAYOUT = [
+    const BASE_LAYOUT = [
         // Row 0: Function keys (sum = 15u)
         [
             { key: 'ESC', code: 'Escape', width: 1 },
@@ -144,7 +182,7 @@
             { key: '/', code: 'Slash', width: 1 },
             { key: 'Shift', code: 'ShiftRight', width: 2.75 }
         ],
-        // Row 5: Bottom modifier row (sum = 15u)
+        // Row 5: Bottom modifier row (US ANSI default, sum = 15u)
         [
             { key: 'Ctrl', code: 'ControlLeft', width: 1.25 },
             { key: 'Win', code: 'MetaLeft', width: 1.25 },
@@ -164,7 +202,118 @@
         ]
     ];
 
+    // Per-layout sub-legends (keyed by DOM code) and optional overrides
+    const LAYOUT_PROFILES = {
+        en: {
+            sub: {},
+            labelOverrides: {},
+            bottomRow: null
+        },
+        // Korean KS X 5002 (2-beolsik) dual-legend + Hanja/Hangul keys
+        ko: {
+            sub: {
+                KeyQ: 'ㅂ', KeyW: 'ㅈ', KeyE: 'ㄷ', KeyR: 'ㄱ', KeyT: 'ㅅ',
+                KeyY: 'ㅛ', KeyU: 'ㅕ', KeyI: 'ㅑ', KeyO: 'ㅐ', KeyP: 'ㅔ',
+                Backslash: '₩',
+                KeyA: 'ㅁ', KeyS: 'ㄴ', KeyD: 'ㅇ', KeyF: 'ㄹ', KeyG: 'ㅎ',
+                KeyH: 'ㅗ', KeyJ: 'ㅓ', KeyK: 'ㅏ', KeyL: 'ㅣ',
+                KeyZ: 'ㅋ', KeyX: 'ㅌ', KeyC: 'ㅊ', KeyV: 'ㅍ', KeyB: 'ㅠ',
+                KeyN: 'ㅜ', KeyM: 'ㅡ'
+            },
+            labelOverrides: {},
+            // Sum = 1.25 + 1.25 + 1.25 + 1.0 + 4.25 + 1.0 + 1.25 + 1.25 + 1.25 + 1.25 = 15.0u
+            bottomRow: [
+                { key: 'Ctrl', code: 'ControlLeft', width: 1.25 },
+                { key: 'Win', code: 'MetaLeft', width: 1.25 },
+                { key: 'Alt', code: 'AltLeft', width: 1.25 },
+                { key: '한자', code: 'Lang2', width: 1, isSpecial: true },
+                { key: 'Space', code: 'Space', width: 4.25 },
+                { key: '한/영', code: 'Lang1', width: 1, isSpecial: true },
+                { key: 'Alt', code: 'AltRight', width: 1.25 },
+                { key: 'Win', code: 'MetaRight', width: 1.25 },
+                { key: 'Menu', code: 'ContextMenu', width: 1.25 },
+                { key: 'Ctrl', code: 'ControlRight', width: 1.25 }
+            ]
+        },
+        // Japanese JIS Kana + Romaji dual-legend + NonConvert / Convert / KanaMode
+        ja: {
+            sub: {
+                Digit1: 'ぬ', Digit2: 'ふ', Digit3: 'あ', Digit4: 'う', Digit5: 'え',
+                Digit6: 'お', Digit7: 'や', Digit8: 'ゆ', Digit9: 'よ', Digit0: 'わ',
+                Minus: 'ほ', Equal: 'へ',
+                KeyQ: 'た', KeyW: 'て', KeyE: 'い', KeyR: 'す', KeyT: 'か',
+                KeyY: 'ん', KeyU: 'な', KeyI: 'に', KeyO: 'ら', KeyP: 'せ',
+                BracketLeft: '゛', BracketRight: '゜', Backslash: 'む',
+                KeyA: 'ち', KeyS: 'と', KeyD: 'し', KeyF: 'は', KeyG: 'き',
+                KeyH: 'く', KeyJ: 'ま', KeyK: 'の', KeyL: 'り', Semicolon: 'れ', Quote: 'け',
+                KeyZ: 'つ', KeyX: 'さ', KeyC: 'そ', KeyV: 'ひ', KeyB: 'こ',
+                KeyN: 'み', KeyM: 'も', Comma: 'ね', Period: 'る', Slash: 'め'
+            },
+            labelOverrides: {
+                Backquote: { key: '半/全', isSpecial: true }
+            },
+            // Sum = 1.25*4 + 3.0 + 1.25*2 + 1.0*2 + 1.25*2 = 5 + 3 + 2.5 + 2 + 2.5 = 15.0u
+            bottomRow: [
+                { key: 'Ctrl', code: 'ControlLeft', width: 1.25 },
+                { key: 'Win', code: 'MetaLeft', width: 1.25 },
+                { key: 'Alt', code: 'AltLeft', width: 1.25 },
+                { key: '無変換', code: 'NonConvert', width: 1.25, isSpecial: true },
+                { key: 'Space', code: 'Space', width: 3 },
+                { key: '変換', code: 'Convert', width: 1.25, isSpecial: true },
+                { key: 'かな', code: 'KanaMode', width: 1.25, isSpecial: true },
+                { key: 'Alt', code: 'AltRight', width: 1 },
+                { key: 'Win', code: 'MetaRight', width: 1 },
+                { key: 'Menu', code: 'ContextMenu', width: 1.25 },
+                { key: 'Ctrl', code: 'ControlRight', width: 1.25 }
+            ]
+        },
+        // Chinese Standard Zhuyin (Daqian Bopomofo) + English dual-legend
+        zh: {
+            sub: {
+                Digit1: 'ㄅ', Digit2: 'ㄉ', Digit3: 'ˇ', Digit4: 'ˋ', Digit5: 'ㄓ',
+                Digit6: 'ˊ', Digit7: '˙', Digit8: 'ㄚ', Digit9: 'ㄞ', Digit0: 'ㄢ',
+                Minus: 'ㄦ',
+                KeyQ: 'ㄆ', KeyW: 'ㄊ', KeyE: 'ㄍ', KeyR: 'ㄐ', KeyT: 'ㄔ',
+                KeyY: 'ㄗ', KeyU: 'ㄧ', KeyI: 'ㄛ', KeyO: 'ㄟ', KeyP: 'ㄣ',
+                KeyA: 'ㄇ', KeyS: 'ㄋ', KeyD: 'ㄎ', KeyF: 'ㄑ', KeyG: 'ㄕ',
+                KeyH: 'ㄘ', KeyJ: 'ㄨ', KeyK: 'ㄜ', KeyL: 'ㄠ', Semicolon: 'ㄤ',
+                KeyZ: 'ㄈ', KeyX: 'ㄌ', KeyC: 'ㄏ', KeyV: 'ㄒ', KeyB: 'ㄖ',
+                KeyN: 'ㄙ', KeyM: 'ㄩ', Comma: 'ㄝ', Period: 'ㄡ', Slash: 'ㄥ'
+            },
+            labelOverrides: {},
+            bottomRow: null
+        },
+        // Mainland China Simplified Pinyin standard (US-ANSI + CN punctuation & labels)
+        'zh-cn': {
+            sub: {
+                Backquote: '·',
+                Digit4: '¥',
+                Digit6: '……',
+                Minus: '——',
+                BracketLeft: '【',
+                BracketRight: '】',
+                Backslash: '、',
+                Semicolon: '；',
+                Quote: '‘',
+                Comma: '，',
+                Period: '。',
+                Slash: '？',
+                CapsLock: '中/英'
+            },
+            labelOverrides: {
+                Backspace: { key: '退格', sub: 'Bksp', isSpecial: true },
+                Enter: { key: '回车', sub: 'Enter', isSpecial: true },
+                Space: { key: '空格 Space', isSpecial: true }
+            },
+            bottomRow: null
+        }
+    };
+
     class KeyBoard {
+        static getSupportedLayouts() {
+            return SUPPORTED_LAYOUTS.map(item => ({ ...item }));
+        }
+
         constructor(selectorOrElement, options = {}) {
             if (typeof selectorOrElement === 'string') {
                 this.container = document.querySelector(selectorOrElement);
@@ -181,11 +330,11 @@
             this.options = this._normalizeOptions(options);
 
             this.keyboardElement = null;
-            this.keyElements = new Map(); // backward-compatible alias/code -> element map
-            this._codeToElement = new Map(); // canonical code.toLowerCase() -> element
-            this._labelToCodes = new Map(); // normalized label -> string[] of canonical codes
-            this.keyStates = new Map(); // canonical code.toLowerCase() -> KeyState
-            this.eventListeners = new Map(); // keyName / code / '*' -> { press: [], unpress: [] }
+            this.keyElements = new Map();
+            this._codeToElement = new Map();
+            this._labelToCodes = new Map();
+            this.keyStates = new Map();
+            this.eventListeners = new Map();
 
             this._clickTimers = new Map();
             this._flowRunId = 0;
@@ -204,6 +353,7 @@
 
         _normalizeOptions(options = {}) {
             const {
+                layout = 'ko',
                 hiddenEscape = false,
                 hiddenFunction = options.hiddenFuntion ?? false,
                 hiddenArrow = false,
@@ -216,7 +366,13 @@
                 injectStyles = true
             } = options;
 
+            const normalizedLayout = String(layout || 'ko').toLowerCase();
+            const validLayout = Object.prototype.hasOwnProperty.call(LAYOUT_PROFILES, normalizedLayout)
+                ? normalizedLayout
+                : 'ko';
+
             return {
+                layout: validLayout,
                 hiddenEscape: Boolean(hiddenEscape),
                 hiddenFunction: Boolean(hiddenFunction),
                 hiddenArrow: Boolean(hiddenArrow),
@@ -230,8 +386,25 @@
             };
         }
 
-        getKeyboardLayout() {
-            return KEYBOARD_LAYOUT.map(row => row.map(item => ({ ...item })));
+        getKeyboardLayout(layoutName = this.options.layout) {
+            const key = Object.prototype.hasOwnProperty.call(LAYOUT_PROFILES, layoutName)
+                ? layoutName
+                : 'ko';
+            const profile = LAYOUT_PROFILES[key];
+
+            return BASE_LAYOUT.map((row, rowIndex) => {
+                const sourceRow = rowIndex === 5 && profile.bottomRow ? profile.bottomRow : row;
+                return sourceRow.map(item => {
+                    if (item.isSpace) return { ...item };
+                    const override = profile.labelOverrides[item.code] || {};
+                    const sub = override.sub !== undefined ? override.sub : (profile.sub[item.code] || '');
+                    return {
+                        ...item,
+                        ...override,
+                        sub
+                    };
+                });
+            });
         }
 
         init() {
@@ -268,10 +441,11 @@
             this.keyboardElement = document.createElement('div');
             this.keyboardElement.className = `keyboard-js keyboard-arrows-${this.options.arrowPosition}`;
             this.keyboardElement.dataset.kbTheme = this.options.theme;
+            this.keyboardElement.dataset.kbLayout = this.options.layout;
             this.keyboardElement.setAttribute('role', 'group');
-            this.keyboardElement.setAttribute('aria-label', 'Virtual Keyboard');
+            this.keyboardElement.setAttribute('aria-label', `Virtual Keyboard (${this.options.layout.toUpperCase()})`);
 
-            const layout = this.getKeyboardLayout();
+            const layout = this.getKeyboardLayout(this.options.layout);
             const mainSection = document.createElement('div');
             mainSection.className = 'keyboard-main';
 
@@ -350,37 +524,66 @@
             const key = document.createElement('div');
             const codeLower = keyData.code.toLowerCase();
             const labelLower = keyData.key.toLowerCase();
+            const subText = keyData.sub || '';
+            const subLower = subText.toLowerCase();
 
             key.className = 'keyboard-key';
-            key.textContent = keyData.key;
             key.dataset.code = keyData.code;
             key.dataset.key = labelLower;
+            if (subText) {
+                key.dataset.sub = subText;
+            }
             key.dataset.width = String(keyData.width);
             key.setAttribute('role', 'button');
-            key.setAttribute('aria-label', `${keyData.key} (${keyData.code})`);
+            key.setAttribute(
+                'aria-label',
+                subText ? `${keyData.key} / ${subText} (${keyData.code})` : `${keyData.key} (${keyData.code})`
+            );
             key.setAttribute('aria-pressed', 'false');
 
-            if (keyData.key.length > 1) {
+            const isSpecial = Boolean(keyData.isSpecial || keyData.key.length > 1);
+            if (isSpecial) {
                 key.classList.add('special-key');
             }
             if (keyData.isArrow) {
                 key.classList.add('arrow-key');
             }
 
+            if (subText) {
+                key.classList.add('has-sub');
+                const primarySpan = document.createElement('span');
+                primarySpan.className = 'key-primary';
+                primarySpan.textContent = keyData.key;
+
+                const subSpan = document.createElement('span');
+                subSpan.className = 'key-sub';
+                subSpan.textContent = subText;
+
+                key.appendChild(primarySpan);
+                key.appendChild(subSpan);
+            } else {
+                key.textContent = keyData.key;
+            }
+
             this._bindPointerEvents(key, codeLower);
 
-            // Store canonical 1:1 mapping
+            // Canonical 1:1 mapping
             this._codeToElement.set(codeLower, key);
 
-            // Store label -> codes list (handles Left/Right modifiers)
-            if (!this._labelToCodes.has(labelLower)) {
-                this._labelToCodes.set(labelLower, []);
+            // Register primary label -> codes
+            this._registerLabelMapping(labelLower, codeLower);
+
+            // Register localized sub-legend -> codes (e.g. 'ㅂ', 'た', 'ㄆ', '₩')
+            if (subLower) {
+                this._registerLabelMapping(subLower, codeLower);
             }
-            this._labelToCodes.get(labelLower).push(codeLower);
 
             // Backward-compatible keyElements map
             if (!this.keyElements.has(labelLower)) {
                 this.keyElements.set(labelLower, key);
+            }
+            if (subLower && !this.keyElements.has(subLower)) {
+                this.keyElements.set(subLower, key);
             }
             this.keyElements.set(codeLower, key);
 
@@ -388,6 +591,7 @@
                 code: keyData.code,
                 key: labelLower,
                 label: keyData.key,
+                sub: subText,
                 visible: true,
                 originalBackgroundColor: '',
                 originalColor: '',
@@ -408,6 +612,17 @@
             });
 
             return key;
+        }
+
+        _registerLabelMapping(labelLower, codeLower) {
+            if (!labelLower) return;
+            if (!this._labelToCodes.has(labelLower)) {
+                this._labelToCodes.set(labelLower, []);
+            }
+            const list = this._labelToCodes.get(labelLower);
+            if (!list.includes(codeLower)) {
+                list.push(codeLower);
+            }
         }
 
         _bindPointerEvents(keyEl, codeLower) {
@@ -476,10 +691,10 @@
                 let matchedCodes = null;
                 if (this._codeToElement.has(trimmed)) {
                     matchedCodes = [trimmed];
-                } else if (KEY_ALIASES[trimmed]) {
-                    matchedCodes = KEY_ALIASES[trimmed].filter(code => this._codeToElement.has(code));
                 } else if (this._labelToCodes.has(trimmed)) {
                     matchedCodes = this._labelToCodes.get(trimmed);
+                } else if (KEY_ALIASES[trimmed]) {
+                    matchedCodes = KEY_ALIASES[trimmed].filter(code => this._codeToElement.has(code));
                 }
 
                 if (matchedCodes) {
@@ -539,16 +754,12 @@
             const arrowRight = showArrows && this.options.arrowPosition === 'right';
             const arrowBottom = showArrows && this.options.arrowPosition === 'bottom';
 
-            // Exact row/column counts in unit geometry:
-            // Main block width = 15 * u + 14 * gap
-            // Arrow cluster (right) adds clusterGap (0.5 * u) + 3 * u + 2 * gap
             const totalWidthUnits = arrowRight ? 18.5 : 15;
             const totalWidthGaps = arrowRight ? 16 : 14;
 
             const totalRows = arrowBottom ? mainRows + 2 : mainRows;
             const totalVerticalGaps = arrowBottom ? totalRows : totalRows - 1;
 
-            // Estimate proportional shell padding & gap
             const minDim = Number.isFinite(innerHeight) ? Math.min(innerWidth, innerHeight) : innerWidth;
             const shellPad = Math.round(Math.max(6, Math.min(18, minDim * 0.03)));
             const keyGap = Math.max(2, Math.min(6, Math.round(innerWidth * 0.006)));
@@ -570,7 +781,6 @@
             const keySize = Math.max(minReadableKeySize, Math.min(maxKeySize, rawKeySize));
             const clusterGap = Math.max(4, Math.round(keySize * 0.5));
 
-            // Exact pixel dimensions at computed keySize
             const mainWidthPx = 15 * keySize + 14 * keyGap;
             const arrowWidthPx = 3 * keySize + 2 * keyGap;
             const naturalWidth = (arrowRight ? mainWidthPx + clusterGap + arrowWidthPx : mainWidthPx) + shellPad * 2;
@@ -584,7 +794,6 @@
                 scale = Math.min(scale, innerHeight / naturalHeight);
             }
 
-            // Apply layout variables & exact unit widths
             const kbStyle = this.keyboardElement.style;
             kbStyle.setProperty('--key-size', `${keySize.toFixed(2)}px`);
             kbStyle.setProperty('--key-gap', `${keyGap}px`);
@@ -600,7 +809,6 @@
                 kbStyle.transform = 'none';
             }
 
-            // Apply sub-pixel-aligned widths to every key: w = u * keySize + (u - 1) * keyGap
             this._codeToElement.forEach(keyEl => {
                 const u = parseFloat(keyEl.dataset.width) || 1;
                 const pxW = u * keySize + (u - 1) * keyGap;
@@ -608,7 +816,6 @@
                 keyEl.style.height = `${keySize.toFixed(2)}px`;
             });
 
-            // Apply exact widths to spacers
             const spacers = this.keyboardElement.querySelectorAll('.key-spacer');
             spacers.forEach(spacer => {
                 const u = parseFloat(spacer.dataset.width) || 1;
@@ -618,6 +825,7 @@
             });
 
             this._layoutMetrics = {
+                layout: this.options.layout,
                 containerWidth: Math.round(containerWidth),
                 containerHeight: Math.round(containerHeight),
                 ratio: containerHeight > 0 ? Number((containerWidth / containerHeight).toFixed(2)) : 0,
@@ -639,15 +847,21 @@
             return this._layoutMetrics ? { ...this._layoutMetrics } : null;
         }
 
+        setLayout(layout) {
+            this.updateOptions({ layout });
+        }
+
         updateOptions(partialOptions = {}) {
             const prevPhysical = this.options.syncPhysicalKeyboard;
             this.options = this._normalizeOptions({ ...this.options, ...partialOptions });
 
             if (this.keyboardElement) {
                 this.keyboardElement.dataset.kbTheme = this.options.theme;
+                this.keyboardElement.dataset.kbLayout = this.options.layout;
             }
 
             const structuralChanged =
+                'layout' in partialOptions ||
                 'hiddenEscape' in partialOptions ||
                 'hiddenFunction' in partialOptions ||
                 'hiddenFuntion' in partialOptions ||
@@ -687,9 +901,17 @@
                 return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
             };
 
+            const resolvePhysicalCode = (e) => {
+                const raw = (e.code || '').toLowerCase();
+                if (this._codeToElement.has(raw)) return raw;
+                if (raw === 'hangulmode' && this._codeToElement.has('lang1')) return 'lang1';
+                if (raw === 'hanja' && this._codeToElement.has('lang2')) return 'lang2';
+                return raw;
+            };
+
             this._physicalKeydownHandler = (e) => {
                 if (isEditableTarget(e.target) || e.repeat) return;
-                const codeLower = (e.code || '').toLowerCase();
+                const codeLower = resolvePhysicalCode(e);
                 const keyEl = this._codeToElement.get(codeLower);
                 const keyState = this.keyStates.get(codeLower);
                 if (!keyEl || !keyState || !keyState.visible || keyState.programmaticPress) return;
@@ -701,7 +923,7 @@
             };
 
             this._physicalKeyupHandler = (e) => {
-                const codeLower = (e.code || '').toLowerCase();
+                const codeLower = resolvePhysicalCode(e);
                 const keyEl = this._codeToElement.get(codeLower);
                 const keyState = this.keyStates.get(codeLower);
                 if (!keyEl || !keyState || keyState.programmaticPress) return;
@@ -745,8 +967,6 @@
             }
         }
 
-        // Apply color/border/shadow styling to keys
-        // Supports mark('a', '#1a4be0') OR mark(['w','a','s','d'], { backgroundColor, bg, color, borderColor, shadowColor })
         mark(keys, options = {}) {
             const normalizedOpts = typeof options === 'string'
                 ? { backgroundColor: options }
@@ -794,7 +1014,6 @@
             });
         }
 
-        // Momentary press-and-release action
         click(keys, options = {}) {
             const normalizedOpts = typeof options === 'number'
                 ? { pressDelay: options }
@@ -837,7 +1056,6 @@
             });
         }
 
-        // Programmatic hold-down (or momentary if pressDelay / numeric duration is passed)
         press(keys, options = {}) {
             if (typeof options === 'number' || (options && typeof options.pressDelay === 'number')) {
                 this.click(keys, options);
@@ -870,7 +1088,6 @@
             });
         }
 
-        // Release programmatic hold
         unpress(keys, options = {}) {
             const finalOptions = {
                 triggerEvent: options?.triggerEvent ?? false
@@ -898,7 +1115,6 @@
             });
         }
 
-        // Sequential key actuation animation
         async flow(keys, options = {}) {
             const sequence = typeof keys === 'string'
                 ? keys.split('')
@@ -1021,10 +1237,15 @@
         triggerCustomEvent(eventType, key, element, source = 'api') {
             const keyName = String(key).toLowerCase();
             const codeName = element?.dataset?.code ? element.dataset.code.toLowerCase() : '';
+            const subName = element?.dataset?.sub ? element.dataset.sub.toLowerCase() : '';
+            const keyState = codeName ? this.keyStates.get(codeName) : null;
+
             const detail = {
                 key: keyName,
                 code: element?.dataset?.code || '',
-                label: element?.textContent || key,
+                label: keyState?.label || element?.textContent || key,
+                sub: keyState?.sub || element?.dataset?.sub || '',
+                layout: this.options.layout,
                 source,
                 type: eventType
             };
@@ -1045,6 +1266,11 @@
 
             const keyListeners = this.eventListeners.get(keyName);
             if (keyListeners) runList(keyListeners[eventType], '키');
+
+            if (subName && subName !== keyName) {
+                const subListeners = this.eventListeners.get(subName);
+                if (subListeners) runList(subListeners[eventType], '보조키');
+            }
 
             if (codeName && codeName !== keyName) {
                 const codeListeners = this.eventListeners.get(codeName);
@@ -1073,6 +1299,7 @@
                 code: state.code,
                 key: state.key,
                 label: state.label,
+                sub: state.sub,
                 visible: state.visible,
                 isMarked: state.isMarked,
                 isPressed: state.isPressed,
@@ -1089,7 +1316,6 @@
             const rgb = this._parseColorToRgb(cssColor);
             if (!rgb) return '#ffffff';
 
-            // WCAG relative luminance
             const toLinear = (c) => {
                 const s = c / 255;
                 return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
@@ -1129,7 +1355,6 @@
                 };
             }
 
-            // Fallback via temporary DOM element for named/hsl colors
             if (typeof document !== 'undefined' && document.body) {
                 const probe = document.createElement('span');
                 probe.style.color = str;
@@ -1508,13 +1733,14 @@
                     --kb-key-hover-bg: #fafaf8;
                     --kb-key-pressed-bg: #e2e0da;
                     --kb-key-text: #181817;
+                    --kb-key-sub-text: #5c5b56;
                     --kb-key-special-text: #454440;
                     --kb-key-border: #d4d1c9;
                     --kb-key-ledge: #c2bfb5;
                     --kb-radius: 6px;
                     --kb-shell-radius: 10px;
                     --kb-lock-ring: #1a4be0;
-                    --kb-font: 'IBM Plex Sans', 'IBM Plex Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+                    --kb-font: 'IBM Plex Sans', 'IBM Plex Sans KR', 'Hiragino Sans', 'Yu Gothic UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
 
                     display: inline-flex;
                     flex-direction: row;
@@ -1546,6 +1772,7 @@
                     --kb-key-hover-bg: #2e2e33;
                     --kb-key-pressed-bg: #1c1c20;
                     --kb-key-text: #f2f2f0;
+                    --kb-key-sub-text: #a5a5ad;
                     --kb-key-special-text: #b3b3b8;
                     --kb-key-border: #36363c;
                     --kb-key-ledge: #0d0d0f;
@@ -1561,6 +1788,7 @@
                     --kb-key-hover-bg: #f4f4f4;
                     --kb-key-pressed-bg: #111111;
                     --kb-key-text: #111111;
+                    --kb-key-sub-text: #4a4a4a;
                     --kb-key-special-text: #111111;
                     --kb-key-border: #111111;
                     --kb-key-ledge: #111111;
@@ -1569,7 +1797,8 @@
                     box-shadow: none;
                 }
 
-                .keyboard-js[data-kb-theme="mono"] .keyboard-key.pressed {
+                .keyboard-js[data-kb-theme="mono"] .keyboard-key.pressed,
+                .keyboard-js[data-kb-theme="mono"] .keyboard-key.pressed .key-sub {
                     color: #ffffff;
                 }
 
@@ -1609,6 +1838,48 @@
                     white-space: nowrap;
                     overflow: hidden;
                     touch-action: manipulation;
+                }
+
+                /* Dual-legend (KR / JP / ZH + EN) keycap typography */
+                .keyboard-key.has-sub {
+                    display: block;
+                }
+
+                .keyboard-key .key-primary {
+                    position: absolute;
+                    top: 13%;
+                    left: 14%;
+                    font-size: max(8px, calc(var(--key-size, 40px) * 0.26));
+                    font-weight: 500;
+                    line-height: 1;
+                    color: inherit;
+                }
+
+                .keyboard-key .key-sub {
+                    position: absolute;
+                    bottom: 12%;
+                    right: 13%;
+                    font-size: max(7px, calc(var(--key-size, 40px) * 0.24));
+                    font-weight: 400;
+                    line-height: 1;
+                    color: var(--kb-key-sub-text);
+                }
+
+                .keyboard-key.special-key.has-sub .key-primary {
+                    top: 15%;
+                    left: 10%;
+                    font-size: max(7.5px, calc(var(--key-size, 40px) * 0.21));
+                }
+
+                .keyboard-key.special-key.has-sub .key-sub {
+                    bottom: 13%;
+                    right: 10%;
+                    font-size: max(7px, calc(var(--key-size, 40px) * 0.19));
+                }
+
+                .keyboard-key.is-marked .key-sub {
+                    color: inherit;
+                    opacity: 0.86;
                 }
 
                 .keyboard-key:hover {
