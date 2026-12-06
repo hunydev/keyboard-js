@@ -2,6 +2,7 @@
     'use strict';
 
     const LANG = (document.documentElement.lang || 'ko').toLowerCase().startsWith('en') ? 'en' : 'ko';
+    const DEFAULT_LAYOUT = LANG === 'en' ? 'en' : 'ko';
 
     const STRINGS = {
         ko: {
@@ -298,7 +299,7 @@
 
     function initMainSimulator() {
         state.kb = new KeyBoard('#keyboard-area', {
-            layout: 'ko',
+            layout: DEFAULT_LAYOUT,
             theme: 'light',
             arrowPosition: 'right',
             syncPhysicalKeyboard: true
@@ -895,7 +896,7 @@
         $('labHeightVal').textContent = `${initialH}px`;
 
         state.labKb = new KeyBoard(frame, {
-            layout: 'ko',
+            layout: DEFAULT_LAYOUT,
             theme: 'light',
             arrowPosition: 'right'
         });

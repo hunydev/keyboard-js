@@ -186,8 +186,8 @@
                     <div class="stage-bar">
                         <div class="stage-bar__group">
                             <div class="seg" role="group" aria-label="Keyboard language layout">
-                                <button type="button" class="seg__btn" data-layout="ko" aria-pressed="true">KR/EN</button>
-                                <button type="button" class="seg__btn" data-layout="en" aria-pressed="false">EN</button>
+                                <button type="button" class="seg__btn" data-layout="en" aria-pressed="true">EN</button>
+                                <button type="button" class="seg__btn" data-layout="ko" aria-pressed="false">KR/EN</button>
                                 <button type="button" class="seg__btn" data-layout="ja" aria-pressed="false">JP JIS</button>
                                 <button type="button" class="seg__btn" data-layout="zh" aria-pressed="false">ZH Zhuyin</button>
                                 <button type="button" class="seg__btn" data-layout="zh-cn" aria-pressed="false">CN Pinyin</button>
@@ -245,15 +245,15 @@
                     <div class="code-bar">
                         <div class="code-bar__content">
                             <span class="code-bar__tag">API</span>
-                            <code class="code-bar__snippet" id="liveCodeSnippet">const kb = new KeyBoard('#keyboard-area', { layout: 'ko', syncPhysicalKeyboard: true });</code>
+                            <code class="code-bar__snippet" id="liveCodeSnippet">const kb = new KeyBoard('#keyboard-area', { layout: 'en', syncPhysicalKeyboard: true });</code>
                         </div>
                         <button type="button" class="code-bar__copy" id="copyCodeBtn">Copy</button>
                     </div>
 
                     <!-- Inline Status Strip -->
                     <div class="status-strip" role="status" aria-live="polite">
-                        <p class="status-strip__msg" id="statusMessage">Korean standard (KR/EN) layout loaded by default. Click virtual keys or type on your keyboard.</p>
-                        <span class="status-strip__hint">Supports Hangul, Kana, Zhuyin, and physical DOM codes</span>
+                        <p class="status-strip__msg" id="statusMessage">US ANSI English layout loaded. Click virtual keys or type on your keyboard.</p>
+                        <span class="status-strip__hint">Supports English, Hangul, Kana, Zhuyin, and physical DOM codes</span>
                     </div>
 
                     <!-- Control Tabs -->
@@ -429,8 +429,8 @@
                                     <div class="field field--compact">
                                         <label class="field__label" for="optLayoutSelect">Language layout (layout)</label>
                                         <select id="optLayoutSelect" class="select">
-                                            <option value="ko" selected>Korean Standard — KR/EN (ko)</option>
-                                            <option value="en">English — US ANSI (en)</option>
+                                            <option value="en" selected>English — US ANSI (en)</option>
+                                            <option value="ko">Korean Standard — KR/EN (ko)</option>
                                             <option value="ja">Japanese — JIS Kana (ja)</option>
                                             <option value="zh">Chinese — Zhuyin (zh)</option>
                                             <option value="zh-cn">Chinese — Simplified Pinyin (zh-cn)</option>
